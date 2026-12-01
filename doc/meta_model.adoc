@@ -13,7 +13,7 @@ Quintauris <www.quintauris.com> (generated {localdatetime})
 
 Quintauris' machine meta-model formally defines a set of meta-classes describing the structure and properties of machine models employed across the {project}. The present page is a human-readable definition, which is matched with a machine-readable definition in JSON-Schema format.
 
-The top-level machine meta-model is a composition of smaller, more purpose-specific meta-models. The following is a simplified, top-level description of the meta-model hierarchy:
+The top-level machine meta-model is a composition of smaller, more purpose-specific meta-models. The following is a simplified, top-level depiction of the meta-model hierarchy:
 
 image::meta_model.svg[]
 
@@ -28,54 +28,6 @@ Numeric values conform to one of the following regular expressions:
 Binary value:: `^0b[01]+$`
 Hexadecimal value:: `^0x[0-9a-fA-F]+$`
 Decimal value:: `^[\+\-]?[0-9]+(\.[0-9]+)?$`
-
-== Common Attributes
-
-All meta-classes (e.g. <<_machine>>, <<_peripheral>>, etc.) share the following attributes:
-
-[cols="2,1,1,1,4"]
-|===
-|Name |Type |Expression |Default value |Description
-
-|`description`
-|object
-|N/A
-|`null`
-|Human-friendly description of the entity, for documentation purposes
-
-|`description/content_type`
-|string
-|No
-|`text/plain`
-|MIME type of `content`
-
-|`description/content`
-|string
-|No
-|__Mandatory__ if `description` defined
-|Description content in the format specified by `content_type`
-
-|`vendor`
-|object
-|N/A
-|`null`
-|Vendor-specific data associated with the entity
-
-|`vendor/__vendor_name__`
-|object
-|N/A
-|`null`
-|Vendor-specific data over a vendor-defined structure (e.g. `{"acme": {"custom_field": "custom_data"}}`)
-|===
-
-For conciseness and readability, these attributes are omitted in the following sections.
-
-=== Constraints
-
-The following constraints apply to all meta-classes:
-
-ctr_comm_001:: __vendor_name__ must conform to <<_identifier>>
-ctr_comm_002:: `description/content_type` must be one of `text/plain`, `text/markdown` or `text/html`
 
 == Evaluated expressions
 
@@ -124,6 +76,54 @@ Using one of the following syntax variants:
 `#<peripheral_instance_name>/<path>/<to>/<element>`:: Matches a single model element under a peripheral instance
 `r@<regex>`:: Matches all <<_peripheral>> <<_declaration>> model elements whose unique selector conforms to `<regex>`
 `r#<regex>`:: Matches all <<_peripheral>> <<_instance>> model elements whose unique selector conforms to `<regex>`
+
+== Common Attributes
+
+All meta-classes (e.g. <<_machine>>, <<_peripheral>>, etc.) share the following attributes:
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`description`
+|object
+|N/A
+|`null`
+|Human-friendly description of the entity, for documentation purposes
+
+|`description/content_type`
+|string
+|No
+|`text/plain`
+|MIME type of `content`
+
+|`description/content`
+|string
+|No
+|__Mandatory__ if `description` defined
+|Description content in the format specified by `content_type`
+
+|`vendor`
+|object
+|N/A
+|`null`
+|Vendor-specific data associated with the entity
+
+|`vendor/__vendor_name__`
+|object
+|N/A
+|`null`
+|Vendor-specific data over a vendor-defined structure (e.g. `{"acme": {"custom_field": "custom_data"}}`)
+|===
+
+For conciseness and readability, these attributes are omitted in the following sections.
+
+=== Constraints
+
+The following constraints apply to all meta-classes:
+
+ctr_comm_001:: __vendor_name__ must conform to <<_identifier>>
+ctr_comm_002:: `description/content_type` must be one of `text/plain`, `text/markdown` or `text/html`
 
 == Machine
 
