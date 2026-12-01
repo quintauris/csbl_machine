@@ -7,7 +7,7 @@
     "type": "object",
     "properties": {
         "name": {
-            "type": "string"
+            "$ref": "identifier.schema.json"
         },
         "description": {
             "$ref": "description.schema.json"
@@ -19,7 +19,7 @@
         "declarations": {
             "type": "object",
             "patternProperties": {
-                ".+": {
+                "^[a-za-z_]\\w*$": {
                     "$ref": "declaration.schema.json"
                 }
             }
@@ -27,7 +27,7 @@
         "addressables": {
             "type": "object",
             "patternProperties": {
-                ".+": {
+                "^[a-za-z_]\\w*$": {
                     "anyOf": [
                         {
                             "$ref": "addressable.schema.json"
@@ -46,7 +46,7 @@
         "parameters": {
             "type": "object",
             "patternProperties": {
-                ".+": {
+                "^[a-za-z_]\\w*$": {
                     "$ref": "parameter.schema.json"
                 }
             }

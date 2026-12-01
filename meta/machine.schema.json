@@ -7,7 +7,7 @@
     "type": "object",
     "properties": {
         "name": {
-            "type": "string"
+            "$ref": "identifier.schema.json"
         },
         "meta_model_version": {
             "type": "string"
@@ -26,7 +26,7 @@
         "declarations": {
             "type": "object",
             "patternProperties": {
-                ".+": {
+                "^[a-za-z_]\\w*$": {
                     "$ref": "declaration.schema.json"
                 }
             }
@@ -34,7 +34,7 @@
         "memory_map": {
             "type": "object",
             "patternProperties": {
-                ".+": {
+                "^[a-zA-Z_]\\w$": {
                     "anyOf": [
                         {
                             "$ref": "addressable.schema.json"
@@ -49,7 +49,7 @@
         "peripherals": {
             "type": "object",
             "patternProperties": {
-                ".+": {
+                "^[a-zA-Z_]\\w$": {
                     "$ref": "instance.schema.json"
                 }
             }
@@ -68,7 +68,7 @@
         "reset_types": {
             "type": "object",
             "patternProperties": {
-                ".+": {
+                "^[a-zA-Z_]\\w$": {
                     "$ref": "reset_type.schema.json"
                 }
             }
@@ -76,7 +76,7 @@
         "parameters": {
             "type": "object",
             "patternProperties": {
-                ".+": {
+                "^[a-zA-Z_]\\w$": {
                     "$ref": "parameter.schema.json"
                 }
             }
@@ -92,10 +92,10 @@
             "properties": {
                 "reset_values": {
                     "patternProperties": {
-                        ".+": {
+                        "^[a-zA-Z_]\\w$": {
                             "type": "object",
                             "patternProperties": {
-                                ".+": {
+                                "^[a-zA-Z_]\\w$": {
                                     "$ref": "reset_value.schema.json"
                                 }
                             }

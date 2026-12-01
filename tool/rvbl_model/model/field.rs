@@ -6,6 +6,8 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::Identifier;
+use super::Vendor;
 use super::addressable::Addressable;
 use super::description::{Described, Description};
 use super::indexing::Indexing;
@@ -14,7 +16,6 @@ use super::peripheral::Peripheral;
 use super::register::Register;
 use super::reset::ResetAction;
 use super::value::Value;
-use super::vendor::Vendor;
 use super::{Override, Resolve};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -60,9 +61,9 @@ pub struct Field {
     pub description: Option<Description>,
     pub position: Option<i32>,
     pub length: Option<u32>,
-    pub values: Option<HashMap<String, Value>>,
-    pub read_values: Option<HashMap<String, Value>>,
-    pub write_values: Option<HashMap<String, Value>>,
+    pub values: Option<HashMap<Identifier, Value>>,
+    pub read_values: Option<HashMap<Identifier, Value>>,
+    pub write_values: Option<HashMap<Identifier, Value>>,
     pub ranges: Option<Vec<(String, String)>>,
     pub on_read: Option<FieldOnRead>,
     pub on_write: Option<FieldOnWrite>,

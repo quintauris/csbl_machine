@@ -4,8 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::Vendor;
 use super::description::Description;
-use super::vendor::Vendor;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct ResetType {

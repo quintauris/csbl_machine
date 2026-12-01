@@ -6,16 +6,17 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::Identifier;
+use super::Vendor;
 use super::addressable::Addressable;
 use super::description::{Described, Description};
 use super::peripheral::Peripheral;
-use super::vendor::Vendor;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Declaration {
     pub file: Option<String>,
     pub description: Option<Description>,
-    pub substitutions: Option<HashMap<String, String>>,
+    pub substitutions: Option<HashMap<Identifier, String>>,
     pub vendor: Option<Vendor>,
     pub peripheral: Option<Peripheral>,
     pub addressable: Option<Addressable>,

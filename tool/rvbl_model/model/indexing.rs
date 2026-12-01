@@ -3,8 +3,8 @@
 // https://www.apache.org/licenses/LICENSE-2.0
 
 use super::{
-    addressable::Addressable, description::Description, machine::Machine, peripheral::Peripheral,
-    register::Register, vendor::Vendor,
+    Identifier, Vendor, addressable::Addressable, description::Description, machine::Machine,
+    peripheral::Peripheral, register::Register,
 };
 use crate::evaluator;
 use serde::{Deserialize, Serialize};
@@ -35,7 +35,7 @@ pub struct IndexingDimensionRange {
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct IndexingDimension {
-    pub name: String,
+    pub name: Identifier,
     pub stride: Option<String>,
     pub ranges: Vec<IndexingDimensionRange>,
 }

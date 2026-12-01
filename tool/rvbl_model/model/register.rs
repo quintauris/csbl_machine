@@ -6,6 +6,7 @@ use std::{collections::HashMap, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use super::Vendor;
 use super::addressable::Addressable;
 use super::declaration::Declaration;
 use super::description::{Described, Description};
@@ -17,8 +18,7 @@ use super::peripheral::Peripheral;
 use super::referenceable::Referenceable;
 use super::reset::ResetAction;
 use super::value::Value;
-use super::vendor::Vendor;
-use super::{Override, Resolve};
+use super::{Identifier, Override, Resolve};
 use crate::loader;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -52,9 +52,9 @@ pub struct Register {
     pub offset: Option<String>,
     pub width: Option<u32>,
     pub hw_volatile: Option<bool>,
-    pub declarations: Option<HashMap<String, Declaration>>,
-    pub values: Option<HashMap<String, Value>>,
-    pub fields: Option<HashMap<String, Referenceable<Field>>>,
+    pub declarations: Option<HashMap<Identifier, Declaration>>,
+    pub values: Option<HashMap<Identifier, Value>>,
+    pub fields: Option<HashMap<Identifier, Referenceable<Field>>>,
     pub overlappings: Option<Overlappings>,
     pub access_policy: Option<RegisterAccessPolicy>,
     pub on_reset: Option<RegisterOnReset>,
@@ -248,8 +248,14 @@ mod tests {
         let mut field_a = FIELD.clone();
         let mut field_b = FIELD.clone();
         register.fields = Some(HashMap::from([
-            (String::from("a"), Referenceable::Inplace(field_a.clone())),
-            (String::from("b"), Referenceable::Inplace(field_b.clone())),
+            (
+                Identifier::from("a"),
+                Referenceable::Inplace(field_a.clone()),
+            ),
+            (
+                Identifier::from("b"),
+                Referenceable::Inplace(field_b.clone()),
+            ),
         ]));
         assert_eq!(register.resolve_volatility(&addressable), false);
 
@@ -262,8 +268,14 @@ mod tests {
         field_a.hw_volatile = Some(false);
         register.hw_volatile = Some(true);
         register.fields = Some(HashMap::from([
-            (String::from("a"), Referenceable::Inplace(field_a.clone())),
-            (String::from("b"), Referenceable::Inplace(field_b.clone())),
+            (
+                Identifier::from("a"),
+                Referenceable::Inplace(field_a.clone()),
+            ),
+            (
+                Identifier::from("b"),
+                Referenceable::Inplace(field_b.clone()),
+            ),
         ]));
         assert_eq!(register.resolve_volatility(&addressable), false);
 
@@ -274,8 +286,14 @@ mod tests {
         register.hw_volatile = Some(false);
         addressable.default.register.hw_volatile = Some(false);
         register.fields = Some(HashMap::from([
-            (String::from("a"), Referenceable::Inplace(field_a.clone())),
-            (String::from("b"), Referenceable::Inplace(field_b.clone())),
+            (
+                Identifier::from("a"),
+                Referenceable::Inplace(field_a.clone()),
+            ),
+            (
+                Identifier::from("b"),
+                Referenceable::Inplace(field_b.clone()),
+            ),
         ]));
         assert_eq!(register.resolve_volatility(&addressable), true);
     }

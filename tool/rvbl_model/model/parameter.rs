@@ -4,8 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::Vendor;
 use super::description::{Described, Description};
-use super::vendor::Vendor;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Parameter {

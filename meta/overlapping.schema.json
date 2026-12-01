@@ -8,7 +8,7 @@
     "items": {
         "type": "array",
         "items": {
-            "type": "string"
+            "$ref": "identifier.schema.json"
         }
     }
 }

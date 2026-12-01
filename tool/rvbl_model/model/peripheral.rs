@@ -6,6 +6,8 @@ use std::{collections::HashMap, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use super::Identifier;
+use super::Vendor;
 use super::addressable::Addressable;
 use super::declaration::Declaration;
 use super::description::{Described, Description};
@@ -13,7 +15,6 @@ use super::indexing::Indexing;
 use super::overlappings::Overlappings;
 use super::parameter::Parameter;
 use super::referenceable::Referenceable;
-use super::vendor::Vendor;
 use super::{Override, Resolve};
 use crate::loader;
 
@@ -36,22 +37,22 @@ pub enum PeripheralArchitectureInstructionSet {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct PeripheralArchitecture {
     pub instruction_set: PeripheralArchitectureInstructionSet,
-    pub extensions: Vec<String>,
+    pub extensions: Vec<Identifier>,
     pub endianness: PeripheralEndianness,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Peripheral {
-    pub name: String,
+    pub name: Identifier,
     #[serde(skip)]
     pub base: Option<String>,
     pub description: Option<Description>,
-    pub instance: Option<String>,
+    pub instance: Option<Identifier>,
     pub word_size: Option<u32>,
-    pub declarations: Option<HashMap<String, Declaration>>,
-    pub addressables: HashMap<String, Referenceable<Addressable>>,
+    pub declarations: Option<HashMap<Identifier, Declaration>>,
+    pub addressables: HashMap<Identifier, Referenceable<Addressable>>,
     pub overlappings: Option<Overlappings>,
-    pub parameters: Option<HashMap<String, Parameter>>,
+    pub parameters: Option<HashMap<Identifier, Parameter>>,
     pub vendor: Option<Vendor>,
     #[serde(skip)]
     pub indexing: Option<Indexing>,

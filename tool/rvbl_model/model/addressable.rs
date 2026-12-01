@@ -6,6 +6,8 @@ use std::{collections::HashMap, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use super::Identifier;
+use super::Vendor;
 use super::declaration::Declaration;
 use super::description::{Described, Description};
 use super::indexing::Indexing;
@@ -13,7 +15,6 @@ use super::overlappings::Overlappings;
 use super::peripheral::Peripheral;
 use super::referenceable::Referenceable;
 use super::register::{Register, RegisterAccessPolicy, RegisterClass};
-use super::vendor::Vendor;
 use super::{Override, Resolve};
 use crate::{evaluator, loader};
 
@@ -81,8 +82,8 @@ pub struct Addressable {
     pub description: Option<Description>,
     pub offset: Option<String>,
     pub size: String,
-    pub declarations: Option<HashMap<String, Declaration>>,
-    pub registers: Option<HashMap<String, Referenceable<Register>>>,
+    pub declarations: Option<HashMap<Identifier, Declaration>>,
+    pub registers: Option<HashMap<Identifier, Referenceable<Register>>>,
     pub overlappings: Option<Overlappings>,
     pub read: Option<bool>,
     pub write: Option<bool>,
@@ -91,7 +92,7 @@ pub struct Addressable {
     pub vendor: Option<Vendor>,
     pub indexing: Option<Indexing>,
     pub default: AddressableDefaults,
-    pub children: Option<HashMap<String, Addressable>>,
+    pub children: Option<HashMap<Identifier, Addressable>>,
     pub license: Option<String>,
 }
 

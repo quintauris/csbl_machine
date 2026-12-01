@@ -6,6 +6,6 @@
     "title": "vendor",
     "type": "object",
     "patternProperties": {
-        ".+": {}
+        "^[a-za-z_]\\w*$": {}
     }
 }

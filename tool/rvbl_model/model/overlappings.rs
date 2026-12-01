@@ -2,4 +2,6 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // https://www.apache.org/licenses/LICENSE-2.0
 
-pub type Overlappings = Vec<Vec<String>>;
+use super::Identifier;
+
+pub type Overlappings = Vec<Vec<Identifier>>;

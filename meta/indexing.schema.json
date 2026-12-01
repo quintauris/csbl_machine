@@ -15,7 +15,7 @@
                 "type": "object",
                 "properties": {
                     "name": {
-                        "type": "string"
+                        "$ref": "identifier.schema.json"
                     },
                     "stride": {
                         "type": "string"

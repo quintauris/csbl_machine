@@ -19,7 +19,7 @@ image::meta_model.svg[]
 
 == Identifier
 
-Identifiers conform to the following regular expression: `^[a-zA-Z_]+[0-9a-zA-Z_]*$`
+Identifiers conform to the following ECMA-262 regular expression: `^[a-zA-Z_]\w*$`
 
 == Number
 
@@ -122,7 +122,7 @@ For conciseness and readability, these attributes are omitted in the following s
 
 The following constraints apply to all meta-classes:
 
-ctr_comm_001:: __vendor_name__ must conform to <<_identifier>>
+ctr_comm_001:: `vendor/__vendor_name__` must conform to <<_identifier>>
 ctr_comm_002:: `description/content_type` must be one of `text/plain`, `text/markdown` or `text/html`
 
 == Machine
@@ -243,6 +243,7 @@ ctr_mach_008:: All names under `overlappings/peripherals` shall reference valid 
 ctr_mach_009:: <<_reset_type>>s keys shall conform to <<_identifier>>
 ctr_mach_010:: `<selector>` in `mappings/reset_values/<selector>` shall conform to <<_selector>>
 ctr_mach_011:: `<reset_type>` in `mappings/reset_values/<selector>/<reset_type>` shall reference a valid <<_reset_type>> key under `reset_types`
+ctr_mach_001:: `name` must conform to <<_identifier>
 
 == Declaration
 
@@ -648,6 +649,8 @@ ctr_addr_011:: `attributes/misaligned_atomicity_granule` must be a power of two
 ctr_addr_012:: `attributes/memory_ordering` must be one of `main` or `io`
 ctr_addr_013:: `default/register/access_policy` value shall be consistent with `read` and `write` attribute values
 ctr_addr_014:: <<_addressable>> keys under `children` shall conform to <<_identifier>>
+ctr_addr_015:: <<_declaration>> keys under `declarations` shall conform to <<_identifier>>
+ctr_addr_016:: <<_register>> keys under `registers` shall conform to <<_identifier>>
 
 
 == Register
@@ -738,6 +741,7 @@ ctr_regs_005:: <<_field>> keys shall conform to <<_identifier>>
 ctr_regs_006:: All names under `overlappings` shall reference valid <<_field>> names under `fields`
 ctr_regs_007:: `values` and `fields` shall not be defined together (i.e. both attributes are mutually exclusive)
 ctr_regs_008:: `access_policy` value shall be consistent with enclosing <<_addressable>> `read` and `write` attribute values
+ctr_regs_009:: <<_declaration>> keys shall conform to <<_identifier>>
 
 == Indexing
 
@@ -887,7 +891,7 @@ Ignored if enclosing <<_register>> `access_policy` is `read_only`
 
 ctr_fild_001:: `position` must be an integer number in the range `[-w, w - 1]` where `w` is the value of the `width` attribute from the enclosing <<_register>>
 ctr_fild_002:: `length` must be an integer number in the range `[1, w - p]` where `w` is the value of the `width` attribute from the enclosing <<_register>>, and `p` is the normalized position (`position`, or `width + position` when negative)
-ctr_fild_003:: <<_value>> keys shall conform to <<_identifier>>
+ctr_fild_003:: <<_value>> keys under `values`, `read_values` and `write_values` shall conform to <<_identifier>>
 ctr_fild_004:: In `on_read` values `clear`, `set`, `toggle` and `modify` are mutually exclusive
 ctr_fild_005:: `on_write` keys shall either conform to unsigned integer <<_number>> (binary, hexadecimal or decimal) or be `any`
 ctr_fild_006:: In `on_write` values `clear`, `set`, `toggle` and `modify` are mutually exclusive

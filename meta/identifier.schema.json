@@ -1,0 +1,9 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "identifier.schema.json",
+    "$comment": "Copyright 2026 Quintauris GmbH. Licensed under the Apache License, Version 2.0 (the \"License\", https://www.apache.org/licenses/LICENSE-2.0)",
+    "description": "Identifier schema for RISC-V",
+    "title": "Identifier",
+    "type": "string",
+    "pattern": "^[a-zA-Z_]\\w*$"
+}

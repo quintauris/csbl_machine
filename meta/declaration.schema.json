@@ -13,7 +13,12 @@
             "type": "string"
         },
         "substitutions": {
-            "type": "object"
+            "type": "object",
+            "patternProperties": {
+                "^[a-za-z_]\\w*$": {
+                    "type": "string"
+                }
+            }
         },
         "peripheral": {
             "$ref": "peripheral.schema.json"

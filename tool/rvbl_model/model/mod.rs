@@ -16,12 +16,15 @@ pub mod referenceable;
 pub mod register;
 pub mod reset;
 pub mod value;
-pub mod vendor;
 
 use indexing::Indexing;
-use std::path::PathBuf;
+use std::{collections::HashMap, path::PathBuf};
 
 use crate::loader;
+
+pub type Identifier = String;
+
+pub type Vendor = HashMap<String, serde_json::Value>;
 
 pub trait Resolve {
     fn resolve(&mut self, _: &PathBuf, _: &PathBuf) -> loader::Result<()> {
@@ -51,7 +54,7 @@ mod tests {
     use super::register::{Register, RegisterAccessPolicy, RegisterClass};
 
     pub(super) static MACHINE: Lazy<Machine> = Lazy::new(|| Machine {
-        name: String::new(),
+        name: Identifier::new(),
         meta_model_version: String::new(),
         description: None,
         word_size: 128,
@@ -67,9 +70,9 @@ mod tests {
         license: None,
     });
     pub(super) static PERIPHERAL: Lazy<Peripheral> = Lazy::new(|| Peripheral {
-        name: String::new(),
+        name: Identifier::new(),
         description: None,
-        instance: Some(String::new()),
+        instance: Some(Identifier::new()),
         word_size: None,
         base: None,
         declarations: None,

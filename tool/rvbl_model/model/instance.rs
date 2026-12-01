@@ -6,8 +6,9 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
+use super::Identifier;
+use super::Vendor;
 use super::indexing::Indexing;
-use super::vendor::Vendor;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct InstancePeripheral {
@@ -28,7 +29,7 @@ pub struct InstanceField {
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Instance {
-    pub instance_of: String,
+    pub instance_of: Identifier,
     pub peripheral: Option<InstancePeripheral>,
     pub register: Option<InstanceRegister>,
     pub field: Option<InstanceField>,

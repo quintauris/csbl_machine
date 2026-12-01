@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use super::declaration::Declaration;
 use super::instance::Instance;
-use super::{Override, Resolve};
+use super::{Identifier, Override, Resolve};
 use crate::loader;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -24,7 +24,7 @@ pub enum Referenceable<T> {
 impl<T: Clone + DeserializeOwned + Resolve + Override> Referenceable<T> {
     fn lookup(
         instance: &Instance,
-        declarations: &Option<HashMap<String, Declaration>>,
+        declarations: &Option<HashMap<Identifier, Declaration>>,
         meta_model_search_path: &PathBuf,
         search_path: &PathBuf,
     ) -> loader::Result<T> {
@@ -71,7 +71,7 @@ impl<T: Clone + DeserializeOwned + Resolve + Override> Referenceable<T> {
 
     pub fn resolve(
         &mut self,
-        declarations: &Option<HashMap<String, Declaration>>,
+        declarations: &Option<HashMap<Identifier, Declaration>>,
         meta_model_search_path: &PathBuf,
         include_search_path: &PathBuf,
     ) -> loader::Result<()> {

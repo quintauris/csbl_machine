@@ -6,7 +6,9 @@ use std::{collections::HashMap, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use super::Identifier;
 use super::Resolve;
+use super::Vendor;
 use super::addressable::Addressable;
 use super::declaration::Declaration;
 use super::description::{Described, Description};
@@ -16,7 +18,6 @@ use super::parameter::Parameter;
 use super::peripheral::Peripheral;
 use super::referenceable::Referenceable;
 use super::reset::{ResetAction, ResetType};
-use super::vendor::Vendor;
 use crate::loader;
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -27,23 +28,23 @@ pub struct MachineOverlappings {
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct MachineMappings {
-    pub reset_values: Option<HashMap<String, HashMap<String, ResetAction>>>,
+    pub reset_values: Option<HashMap<Identifier, HashMap<Identifier, ResetAction>>>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Machine {
-    pub name: String,
+    pub name: Identifier,
     pub meta_model_version: String,
     pub description: Option<Description>,
     pub word_size: u32,
     pub max_transfer_size: Option<u32>,
-    pub declarations: Option<HashMap<String, Declaration>>,
-    pub memory_map: HashMap<String, Referenceable<Addressable>>,
-    pub peripherals: HashMap<String, Referenceable<Peripheral>>,
+    pub declarations: Option<HashMap<Identifier, Declaration>>,
+    pub memory_map: HashMap<Identifier, Referenceable<Addressable>>,
+    pub peripherals: HashMap<Identifier, Referenceable<Peripheral>>,
     pub overlappings: Option<MachineOverlappings>,
-    pub reset_types: Option<HashMap<String, ResetType>>,
+    pub reset_types: Option<HashMap<Identifier, ResetType>>,
     pub mappings: Option<MachineMappings>,
-    pub parameters: HashMap<String, Parameter>,
+    pub parameters: HashMap<Identifier, Parameter>,
     pub vendor: Option<Vendor>,
     pub license: Option<String>,
 }
@@ -119,7 +120,7 @@ mod tests {
     #[test]
     fn test_machine_resolve_max_transfer_size() {
         let mut machine = Machine {
-            name: String::new(),
+            name: Identifier::new(),
             meta_model_version: String::new(),
             description: None,
             word_size: 32,
