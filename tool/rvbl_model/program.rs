@@ -11,7 +11,7 @@ mod model;
 use argument::Arguments;
 use clap::Parser;
 use log::error;
-use model::Machine;
+use model::machine::Machine;
 use std::{collections::HashSet, path::PathBuf, process::ExitCode};
 
 fn main() -> ExitCode {

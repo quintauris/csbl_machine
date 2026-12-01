@@ -1,0 +1,105 @@
+// Copyright 2026 Quintauris GmbH
+// Licensed under the Apache License, Version 2.0 (the "License").
+// https://www.apache.org/licenses/LICENSE-2.0
+
+use std::{collections::HashMap, path::PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use super::addressable::Addressable;
+use super::declaration::Declaration;
+use super::description::{Described, Description};
+use super::indexing::Indexing;
+use super::overlappings::Overlappings;
+use super::parameter::Parameter;
+use super::referenceable::Referenceable;
+use super::vendor::Vendor;
+use super::{Override, Resolve};
+use crate::loader;
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub enum PeripheralEndianness {
+    #[serde(rename = "little")]
+    Little,
+    #[serde(rename = "big")]
+    Big,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub enum PeripheralArchitectureInstructionSet {
+    RV32I,
+    RV32E,
+    RV64E,
+    RV64I,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct PeripheralArchitecture {
+    pub instruction_set: PeripheralArchitectureInstructionSet,
+    pub extensions: Vec<String>,
+    pub endianness: PeripheralEndianness,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct Peripheral {
+    pub name: String,
+    #[serde(skip)]
+    pub base: Option<String>,
+    pub description: Option<Description>,
+    pub instance: Option<String>,
+    pub word_size: Option<u32>,
+    pub declarations: Option<HashMap<String, Declaration>>,
+    pub addressables: HashMap<String, Referenceable<Addressable>>,
+    pub overlappings: Option<Overlappings>,
+    pub parameters: Option<HashMap<String, Parameter>>,
+    pub vendor: Option<Vendor>,
+    #[serde(skip)]
+    pub indexing: Option<Indexing>,
+    pub architecture: Option<PeripheralArchitecture>,
+    pub license: Option<String>,
+}
+
+impl Described for Peripheral {
+    fn resolve_description(&self) -> Option<String> {
+        match &self.description {
+            Some(d) => Some(d.content.clone()),
+            None => None,
+        }
+    }
+}
+
+impl Resolve for Peripheral {
+    fn resolve(
+        &mut self,
+        meta_model_search_path: &PathBuf,
+        include_search_path: &PathBuf,
+    ) -> loader::Result<()> {
+        for (_, reference) in &mut self.addressables {
+            reference.resolve(
+                &self.declarations,
+                meta_model_search_path,
+                include_search_path,
+            )?;
+        }
+
+        Ok(())
+    }
+}
+
+impl Override for Peripheral {
+    fn override_attributes(
+        &mut self,
+        base: &Option<String>,
+        _: &Option<String>,
+        indexing: &Option<Indexing>,
+        _: &Option<i32>,
+    ) {
+        if let Some(b) = base {
+            self.base = Some(b.clone());
+        }
+
+        if let Some(i) = indexing {
+            self.indexing = Some(i.clone());
+        }
+    }
+}

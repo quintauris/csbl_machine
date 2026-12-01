@@ -1,0 +1,217 @@
+// Copyright 2026 Quintauris GmbH
+// Licensed under the Apache License, Version 2.0 (the "License").
+// https://www.apache.org/licenses/LICENSE-2.0
+
+use super::{
+    addressable::Addressable, description::Description, machine::Machine, peripheral::Peripheral,
+    register::Register, vendor::Vendor,
+};
+use crate::evaluator;
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct IndexingList {
+    pub name: String,
+    pub start: String,
+    pub count: String,
+    pub stride: Option<String>,
+}
+
+impl IndexingList {
+    #[allow(unused)]
+    pub fn resolve_stride(&self) -> i64 {
+        match &self.stride {
+            Some(s) => evaluator::parse_expression(&s),
+            None => 1,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct IndexingDimensionRange {
+    pub lower: String,
+    pub upper: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct IndexingDimension {
+    pub name: String,
+    pub stride: Option<String>,
+    pub ranges: Vec<IndexingDimensionRange>,
+}
+
+impl IndexingDimension {
+    #[allow(unused)]
+    pub fn resolve_stride(
+        &self,
+        register: &Register,
+        addressable: &Addressable,
+        peripheral: &Peripheral,
+        machine: &Machine,
+    ) -> u32 {
+        match &self.stride {
+            None => register.resolve_width(&addressable, &peripheral, &machine) / 8,
+            Some(x) => evaluator::parse_expression(x.as_str()).try_into().unwrap(),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct Indexing {
+    pub description: Option<Description>,
+    pub dimensions: Vec<IndexingDimension>,
+    pub vendor: Option<Vendor>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::addressable::{AddressableDefaults, AddressableRegisterDefaults};
+    use crate::model::register::{RegisterAccessPolicy, RegisterClass};
+    use once_cell::sync::Lazy;
+    use std::collections::HashMap;
+    use std::vec;
+
+    pub(super) static MACHINE: Lazy<Machine> = Lazy::new(|| Machine {
+        name: String::new(),
+        meta_model_version: String::new(),
+        description: None,
+        word_size: 128,
+        max_transfer_size: None,
+        declarations: None,
+        memory_map: HashMap::new(),
+        peripherals: HashMap::new(),
+        overlappings: None,
+        reset_types: None,
+        mappings: None,
+        parameters: HashMap::new(),
+        vendor: None,
+        license: None,
+    });
+    pub(super) static PERIPHERAL: Lazy<Peripheral> = Lazy::new(|| Peripheral {
+        name: String::new(),
+        description: None,
+        instance: Some(String::new()),
+        word_size: None,
+        base: None,
+        declarations: None,
+        addressables: HashMap::new(),
+        overlappings: None,
+        parameters: None,
+        vendor: None,
+        indexing: None,
+        architecture: None,
+        license: None,
+    });
+    pub(super) static ADDRESSABLE: Addressable = Addressable {
+        description: None,
+        offset: None,
+        size: String::new(),
+        declarations: None,
+        registers: None,
+        overlappings: None,
+        read: None,
+        write: None,
+        execute: None,
+        attributes: None,
+        vendor: None,
+        indexing: None,
+        default: AddressableDefaults {
+            register: AddressableRegisterDefaults {
+                class: RegisterClass::MemoryMapped,
+                width: None,
+                hw_volatile: Some(false),
+                access_policy: Some(RegisterAccessPolicy::ReadOnly),
+            },
+        },
+        children: None,
+        license: None,
+    };
+    pub(super) static REGISTER: Register = Register {
+        description: None,
+        class: None,
+        offset: None,
+        width: None,
+        hw_volatile: None,
+        declarations: None,
+        values: None,
+        fields: None,
+        overlappings: None,
+        access_policy: None,
+        on_reset: None,
+        indexing: None,
+        vendor: None,
+    };
+
+    #[test]
+    fn test_indexing_resolve_stride() {
+        let machine = &MACHINE;
+        let peripheral = &PERIPHERAL;
+        let addressable = &ADDRESSABLE;
+        let mut register = REGISTER.clone();
+
+        register.indexing = Some(Indexing {
+            description: None,
+            dimensions: vec![IndexingDimension {
+                name: String::from("dim0"),
+                stride: Some(String::from("8")),
+                ranges: vec![IndexingDimensionRange {
+                    lower: "0".into(),
+                    upper: "1".into(),
+                }],
+            }],
+            vendor: None,
+        });
+
+        match &register.indexing {
+            Some(i) => {
+                assert_eq!(
+                    i.dimensions[0].resolve_stride(&register, &addressable, &peripheral, &machine),
+                    8
+                );
+            }
+            None => unreachable!(),
+        }
+
+        register.indexing = Some(Indexing {
+            description: None,
+            dimensions: vec![IndexingDimension {
+                name: String::from("dim0"),
+                stride: None,
+                ranges: vec![IndexingDimensionRange {
+                    lower: "0".into(),
+                    upper: "1".into(),
+                }],
+            }],
+            vendor: None,
+        });
+
+        match &register.indexing {
+            Some(i) => {
+                assert_eq!(
+                    i.dimensions[0].resolve_stride(&register, &addressable, &peripheral, &machine),
+                    16
+                );
+            }
+            None => unreachable!(),
+        }
+    }
+
+    #[test]
+    fn test_indexing_list_resolve_stride() {
+        let mut list = IndexingList {
+            name: String::from("list0"),
+            start: String::from("0"),
+            count: String::from("4"),
+            stride: None,
+        };
+
+        assert_eq!(list.resolve_stride(), 1);
+
+        list.stride = Some(String::from("8"));
+        assert_eq!(list.resolve_stride(), 8);
+
+        list.stride = Some(String::from("0x10 * 2"));
+        assert_eq!(list.resolve_stride(), 32);
+    }
+}

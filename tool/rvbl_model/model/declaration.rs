@@ -1,0 +1,33 @@
+// Copyright 2026 Quintauris GmbH
+// Licensed under the Apache License, Version 2.0 (the "License").
+// https://www.apache.org/licenses/LICENSE-2.0
+
+use std::collections::HashMap;
+
+use serde::{Deserialize, Serialize};
+
+use super::addressable::Addressable;
+use super::description::{Described, Description};
+use super::peripheral::Peripheral;
+use super::vendor::Vendor;
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct Declaration {
+    pub file: Option<String>,
+    pub description: Option<Description>,
+    pub substitutions: Option<HashMap<String, String>>,
+    pub vendor: Option<Vendor>,
+    pub peripheral: Option<Peripheral>,
+    pub addressable: Option<Addressable>,
+    pub register: Option<Peripheral>,
+    pub field: Option<Addressable>,
+}
+
+impl Described for Declaration {
+    fn resolve_description(&self) -> Option<String> {
+        match &self.description {
+            Some(d) => Some(d.content.clone()),
+            None => None,
+        }
+    }
+}

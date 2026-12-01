@@ -1,0 +1,149 @@
+// Copyright 2026 Quintauris GmbH
+// Licensed under the Apache License, Version 2.0 (the "License").
+// https://www.apache.org/licenses/LICENSE-2.0
+
+use std::{collections::HashMap, path::PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use super::declaration::Declaration;
+use super::description::{Described, Description};
+use super::indexing::Indexing;
+use super::overlappings::Overlappings;
+use super::peripheral::Peripheral;
+use super::referenceable::Referenceable;
+use super::register::{Register, RegisterAccessPolicy, RegisterClass};
+use super::vendor::Vendor;
+use super::{Override, Resolve};
+use crate::{evaluator, loader};
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub enum AddressableAttributesAtomicityAmoSupport {
+    #[serde(rename = "none")]
+    None,
+    #[serde(rename = "swap")]
+    Swap,
+    #[serde(rename = "logical")]
+    Logical,
+    #[serde(rename = "arithmetic")]
+    Arithmetic,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub enum AddressableAttributesAtomictiyReservability {
+    #[serde(rename = "none")]
+    None,
+    #[serde(rename = "non_eventual")]
+    NonEventual,
+    #[serde(rename = "eventual")]
+    Eventual,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub enum AddressableAttributesAtomictiyMemoryOrdering {
+    #[serde(rename = "main")]
+    Main,
+    #[serde(rename = "io")]
+    Io,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct AddressableAttributesAtomicity {
+    pub amo_support: Option<AddressableAttributesAtomicityAmoSupport>,
+    pub reservability: Option<AddressableAttributesAtomictiyReservability>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct AddressableAttributes {
+    pub atomicity: Option<AddressableAttributesAtomicity>,
+    pub misaligned_atomicity_granule: Option<u32>,
+    pub memory_ordering: Option<AddressableAttributesAtomictiyMemoryOrdering>,
+    pub coherent: Option<bool>,
+    pub cacheable: Option<bool>,
+    pub idempotent: Option<bool>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct AddressableRegisterDefaults {
+    pub class: RegisterClass,
+    pub width: Option<u32>,
+    pub hw_volatile: Option<bool>,
+    pub access_policy: Option<RegisterAccessPolicy>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct AddressableDefaults {
+    pub register: AddressableRegisterDefaults,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct Addressable {
+    pub description: Option<Description>,
+    pub offset: Option<String>,
+    pub size: String,
+    pub declarations: Option<HashMap<String, Declaration>>,
+    pub registers: Option<HashMap<String, Referenceable<Register>>>,
+    pub overlappings: Option<Overlappings>,
+    pub read: Option<bool>,
+    pub write: Option<bool>,
+    pub execute: Option<bool>,
+    pub attributes: Option<AddressableAttributes>,
+    pub vendor: Option<Vendor>,
+    pub indexing: Option<Indexing>,
+    pub default: AddressableDefaults,
+    pub children: Option<HashMap<String, Addressable>>,
+    pub license: Option<String>,
+}
+
+impl Described for Addressable {
+    fn resolve_description(&self) -> Option<String> {
+        match &self.description {
+            Some(d) => Some(d.content.clone()),
+            None => None,
+        }
+    }
+}
+
+impl Override for Addressable {
+    fn override_attributes(
+        &mut self,
+        _: &Option<String>,
+        offset: &Option<String>,
+        indexing: &Option<Indexing>,
+        _: &Option<i32>,
+    ) {
+        if let Some(o) = offset {
+            self.offset = Some(o.clone());
+        }
+
+        if let Some(i) = indexing {
+            self.indexing = Some(i.clone());
+        }
+    }
+}
+
+impl Resolve for Addressable {
+    fn resolve(
+        &mut self,
+        meta_model_search_path: &PathBuf,
+        include_search_path: &PathBuf,
+    ) -> loader::Result<()> {
+        for (_, reference) in &mut self.registers.iter_mut().flatten() {
+            reference.resolve(
+                &self.declarations,
+                meta_model_search_path,
+                include_search_path,
+            )?;
+        }
+
+        Ok(())
+    }
+}
+
+impl Addressable {
+    #[allow(unused)]
+    pub fn resolve_offset(&self, peripheral: &Peripheral) -> i64 {
+        evaluator::parse_expression_option(&peripheral.base)
+            + evaluator::parse_expression_option(&self.offset)
+    }
+}
