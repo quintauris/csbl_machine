@@ -1,0 +1,32 @@
+---
+exclude: third_party
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+    - id: check-executables-have-shebangs
+    - id: check-shebang-scripts-are-executable
+    - id: check-illegal-windows-names
+    - id: check-symlinks
+    - id: check-toml
+    - id: end-of-file-fixer
+    - id: detect-private-key
+    - id: check-json
+    - id: mixed-line-ending
+      args: ['--fix=lf']
+    - id: pretty-format-json
+      args: ['--autofix', '--no-sort-keys', '--top-keys', '$schema,name,instance,base,offset,position', '--indent', '4']
+    - id: check-yaml
+    - id: trailing-whitespace
+      args: ['--markdown-linebreak-ext=md']
+  - repo: https://github.com/cheshirekow/cmake-format-precommit
+    rev: v0.6.13
+    hooks:
+    - id: cmake-format
+    - id: cmake-lint
+  - repo: https://github.com/doublify/pre-commit-rust
+    rev: v1.0
+    hooks:
+    - id: fmt
+      name: rustfmt
+      args: ['--verbose', '--manifest-path', 'tool/rvbl_model/Cargo.toml', '--', '--style-edition', '2024']
