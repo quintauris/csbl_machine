@@ -1,0 +1,109 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "field.schema.json",
+    "$comment": "Copyright 2026 Quintauris GmbH. Licensed under the Apache License, Version 2.0 (the \"License\", https://www.apache.org/licenses/LICENSE-2.0)",
+    "description": "Field schema for RISC-V",
+    "title": "Field",
+    "type": "object",
+    "properties": {
+        "position": {
+            "type": "integer"
+        },
+        "description": {
+            "$ref": "description.schema.json"
+        },
+        "length": {
+            "type": "integer"
+        },
+        "values": {
+            "type": "object",
+            "patternProperties": {
+                ".+": {
+                    "$ref": "value.schema.json"
+                }
+            }
+        },
+        "read_values": {
+            "type": "object",
+            "patternProperties": {
+                ".+": {
+                    "$ref": "value.schema.json"
+                }
+            }
+        },
+        "write_values": {
+            "type": "object",
+            "patternProperties": {
+                ".+": {
+                    "$ref": "value.schema.json"
+                }
+            }
+        },
+        "ranges": {
+            "type": "array",
+            "items": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                    "type": "string"
+                }
+            }
+        },
+        "on_read": {
+            "type": "array",
+            "items": {
+                "enum": [
+                    "clear",
+                    "set",
+                    "toggle",
+                    "modify",
+                    "modify_external"
+                ]
+            }
+        },
+        "on_write": {
+            "type": "object",
+            "patternProperties": {
+                "^(b[01]+)|(h[0-9a-fA-F])|(d?[0-9]+)|(any)$": {
+                    "type": "array",
+                    "items": {
+                        "enum": [
+                            "clear",
+                            "set",
+                            "toggle",
+                            "modify",
+                            "modify_external"
+                        ]
+                    }
+                }
+            },
+            "additionalProperties": false
+        },
+        "on_reset": {
+            "$ref": "reset_value.schema.json"
+        },
+        "read_policy": {
+            "type": "string",
+            "enum": [
+                "ignore",
+                "legal",
+                "any"
+            ]
+        },
+        "write_policy": {
+            "type": "string",
+            "enum": [
+                "preserve",
+                "legal",
+                "any"
+            ]
+        },
+        "hw_volatile": {
+            "type": "boolean"
+        },
+        "vendor": {
+            "$ref": "vendor.schema.json"
+        }
+    }
+}

@@ -1,0 +1,27 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "reset_value.schema.json",
+    "$comment": "Copyright 2026 Quintauris GmbH. Licensed under the Apache License, Version 2.0 (the \"License\", https://www.apache.org/licenses/LICENSE-2.0)",
+    "description": "Reset value schema for RISC-V",
+    "title": "Reset Value",
+    "type": "object",
+    "properties": {
+        "description": {
+            "$ref": "description.schema.json"
+        },
+        "value": {
+            "type": "string",
+            "pattern": "^[01]+$"
+        },
+        "mask": {
+            "type": "string",
+            "pattern": "^[01]+$"
+        },
+        "vendor": {
+            "$ref": "vendor.schema.json"
+        }
+    },
+    "required": [
+        "value"
+    ]
+}

@@ -1,0 +1,95 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "peripheral.schema.json",
+    "$comment": "Copyright 2026 Quintauris GmbH. Licensed under the Apache License, Version 2.0 (the \"License\", https://www.apache.org/licenses/LICENSE-2.0)",
+    "description": "Peripheral schema for RISC-V",
+    "title": "Peripheral",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string"
+        },
+        "description": {
+            "$ref": "description.schema.json"
+        },
+        "word_size": {
+            "type": "integer",
+            "multipleof": 8
+        },
+        "declarations": {
+            "type": "object",
+            "patternProperties": {
+                ".+": {
+                    "$ref": "declaration.schema.json"
+                }
+            }
+        },
+        "addressables": {
+            "type": "object",
+            "patternProperties": {
+                ".+": {
+                    "anyOf": [
+                        {
+                            "$ref": "addressable.schema.json"
+                        },
+                        {
+                            "$ref": "instance.schema.json"
+                        }
+                    ]
+                }
+            },
+            "minProperties": 1
+        },
+        "overlappings": {
+            "$ref": "overlapping.schema.json"
+        },
+        "parameters": {
+            "type": "object",
+            "patternProperties": {
+                ".+": {
+                    "$ref": "parameter.schema.json"
+                }
+            }
+        },
+        "vendor": {
+            "$ref": "vendor.schema.json"
+        },
+        "indexing": {
+            "$ref": "indexing.schema.json"
+        },
+        "architecture": {
+            "type": "object",
+            "properties": {
+                "instruction_set": {
+                    "type": "string",
+                    "enum": [
+                        "RV32I",
+                        "RV32E",
+                        "RV64E",
+                        "RV64I"
+                    ]
+                },
+                "extensions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "endianness": {
+                    "type": "string",
+                    "enum": [
+                        "little",
+                        "big"
+                    ]
+                }
+            }
+        },
+        "license": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "name",
+        "addressables"
+    ]
+}

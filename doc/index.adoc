@@ -1,0 +1,23 @@
+////
+  Copyright 2026 Quintauris GmbH
+  Licensed under the Apache License, Version 2.0 (the "License").
+  https://www.apache.org/licenses/LICENSE-2.0
+////
+
+include::common.adoc[]
+
+= The RISC-V Layer
+Quintauris <www.quintauris.com> (generated {localdatetime})
+
+== Overview
+
+This layer provides the {project} with a foundational machine meta-model and related tools, specifically:
+
+* Detailed meta-model documentation
+* Machine-readable meta-model in JSON-Schema format
+* Rust model parser library
+
+== Index
+
+* 📦 `machine` layer
+** 🛠️ xref:meta_model.adoc[Meta-Model]

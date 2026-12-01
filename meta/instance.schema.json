@@ -1,0 +1,52 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "instance.schema.json",
+    "$comment": "Copyright 2026 Quintauris GmbH. Licensed under the Apache License, Version 2.0 (the \"License\", https://www.apache.org/licenses/LICENSE-2.0)",
+    "description": "Instance schema for RISC-V",
+    "title": "Reference",
+    "type": "object",
+    "properties": {
+        "instance_of": {
+            "type": "string"
+        },
+        "description": {
+            "$ref": "description.schema.json"
+        },
+        "peripheral": {
+            "type": "object",
+            "properties": {
+                "base": {
+                    "type": "string"
+                },
+                "indexing": {
+                    "$ref": "indexing.schema.json"
+                }
+            }
+        },
+        "register": {
+            "type": "object",
+            "properties": {
+                "offset": {
+                    "type": "string"
+                },
+                "indexing": {
+                    "$ref": "indexing.schema.json"
+                }
+            }
+        },
+        "field": {
+            "type": "object",
+            "properties": {
+                "position": {
+                    "type": "string"
+                }
+            }
+        },
+        "vendor": {
+            "$ref": "vendor.schema.json"
+        }
+    },
+    "required": [
+        "instance_of"
+    ]
+}

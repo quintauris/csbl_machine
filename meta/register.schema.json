@@ -1,0 +1,81 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "register.schema.json",
+    "$comment": "Copyright 2026 Quintauris GmbH. Licensed under the Apache License, Version 2.0 (the \"License\", https://www.apache.org/licenses/LICENSE-2.0)",
+    "description": "Register schema for RISC-V",
+    "title": "Register",
+    "type": "object",
+    "properties": {
+        "offset": {
+            "type": "string"
+        },
+        "description": {
+            "$ref": "description.schema.json"
+        },
+        "class": {
+            "enum": [
+                "control_status",
+                "memory_mapped"
+            ]
+        },
+        "width": {
+            "type": "integer"
+        },
+        "hw_volatile": {
+            "type": "boolean"
+        },
+        "declarations": {
+            "type": "object",
+            "patternProperties": {
+                ".+": {
+                    "$ref": "declaration.schema.json"
+                }
+            }
+        },
+        "values": {
+            "type": "object",
+            "patternProperties": {
+                ".+": {
+                    "$ref": "value.schema.json"
+                }
+            }
+        },
+        "fields": {
+            "type": "object",
+            "patternProperties": {
+                ".+": {
+                    "anyOf": [
+                        {
+                            "$ref": "field.schema.json"
+                        },
+                        {
+                            "$ref": "instance.schema.json"
+                        }
+                    ]
+                }
+            }
+        },
+        "overlappings": {
+            "$ref": "overlapping.schema.json"
+        },
+        "access_policy": {
+            "type": "string",
+            "enum": [
+                "read_only",
+                "write_only",
+                "read_write",
+                "write_once",
+                "read_write_once"
+            ]
+        },
+        "on_reset": {
+            "$ref": "reset_value.schema.json"
+        },
+        "indexing": {
+            "$ref": "indexing.schema.json"
+        },
+        "vendor": {
+            "$ref": "vendor.schema.json"
+        }
+    }
+}

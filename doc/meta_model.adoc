@@ -1,0 +1,1094 @@
+////
+  Copyright 2026 Quintauris GmbH
+  Licensed under the Apache License, Version 2.0 (the "License").
+  https://www.apache.org/licenses/LICENSE-2.0
+////
+
+include::common.adoc[]
+
+= Meta-Model
+Quintauris <www.quintauris.com> (generated {localdatetime})
+
+== Overview
+
+Quintauris' machine meta-model formally defines a set of meta-classes describing the structure and properties of machine models employed across the {project}. The present page is a human-readable definition, which is matched with a machine-readable definition in JSON-Schema format.
+
+The top-level machine meta-model is a composition of smaller, more purpose-specific meta-models. The following is a simplified, top-level description of the meta-model hierarchy:
+
+image::meta_model.svg[]
+
+== Identifier
+
+Identifiers conform to the following regular expression: `^[a-zA-Z_]+[0-9a-zA-Z_]*$`
+
+== Number
+
+Numeric values conform to one of the following regular expressions:
+
+Binary value:: `^0b[01]+$`
+Hexadecimal value:: `^0x[0-9a-fA-F]+$`
+Decimal value:: `^[\+\-]?[0-9]+(\.[0-9]+)?$`
+
+== Common Attributes
+
+All meta-classes (e.g. <<_machine>>, <<_peripheral>>, etc.) share the following attributes:
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`description`
+|object
+|N/A
+|`null`
+|Human-friendly description of the entity, for documentation purposes
+
+|`description/content_type`
+|string
+|No
+|`text/plain`
+|MIME type of `content`
+
+|`description/content`
+|string
+|No
+|__Mandatory__ if `description` defined
+|Description content in the format specified by `content_type`
+
+|`vendor`
+|object
+|N/A
+|`null`
+|Vendor-specific data associated with the entity
+
+|`vendor/__vendor_name__`
+|object
+|N/A
+|`null`
+|Vendor-specific data over a vendor-defined structure (e.g. `{"acme": {"custom_field": "custom_data"}}`)
+|===
+
+For conciseness and readability, these attributes are omitted in the following sections.
+
+=== Constraints
+
+The following constraints apply to all meta-classes:
+
+ctr_comm_001:: __vendor_name__ must conform to <<_identifier>>
+ctr_comm_002:: `description/content_type` must be one of `text/plain`, `text/markdown` or `text/html`
+
+== Evaluated expressions
+
+Attributes marked `Yes` in the `Expression` column are strings that shall be evaluated as numeric expressions by model consumers to produce an integer result (e.g. `4096 * 8` or `4K * 16`).
+
+Supported number formats are:
+
+* Decimal <<_number>>, optionally suffixed as follows:
+ * `K` multiply by `1024` (e.g. `4K = 4*1024 = 4096`)
+ * `M` multiply by `1048576`
+ * `G` multiply by `1073741824`
+ * `k` multiply by `1000` (e.g. `4k = 4*1000 = 4000`)
+ * `m` multiply by `1000000`
+ * `g` multiply by `1000000000`
+* Unsigned integer in hexadecimal representation as described in <<_number>>
+* Unsigned integer in binary representation as described in <<_number>>
+
+Supported operators are, in order of precedence:
+
+* `()`: parentheses for grouping and precedence
+* `+`, `-`: unary plus and minus
+* `*`, `/`, `%`: binary multiplication, exact division and modular division
+* `+`, `-`: binary addition and subtraction
+
+Supported built-in functions are (both require at least one parameter):
+
+* `min(a, b, ...)`
+* `max(a, b, ...)`
+
+Values resulting from expression evaluation, signed or unsigned, must have an integral part representable in 128 bits or less.
+
+Decimal values will be rounded half toward zero.
+
+Undefined operations such as (modular) division by zero and overflow shall stop model parsing and report the error appropriately.
+
+== Selector
+
+Selectors identify one or more model elements as follows:
+
+* <<_peripheral>> <<_declaration>>(s) under <<_machine>> `declarations`
+* <<_peripheral>> <<_instance>>(s) under <<_machine>>  `peripherals`
+
+Using one of the following syntax variants:
+
+`@<peripheral_declaration_name>/<path>/<to>/<element>`:: Matches a single model element under a peripheral declaration
+`#<peripheral_instance_name>/<path>/<to>/<element>`:: Matches a single model element under a peripheral instance
+`r@<regex>`:: Matches all <<_peripheral>> <<_declaration>> model elements whose unique selector conforms to `<regex>`
+`r#<regex>`:: Matches all <<_peripheral>> <<_instance>> model elements whose unique selector conforms to `<regex>`
+
+== Machine
+
+Machine is the root meta-class, defining one or more peripherals sharing a global address space, which starts at `0`.
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`meta_model_version`
+|string
+|N/A
+|__Mandatory__
+|Meta-model version the machine model conforms to, following https://semver.org[Semantic Versioning 2.0.0]
+
+|`word_size`
+|integer
+|N/A
+|__Mandatory__
+|General-purpose register size, unless otherwise specified by <<_peripheral>> or <<_register>>, in bits (e.g. 32)
+
+|`max_transfer_size`
+|integer
+|N/A
+|Same as `word_size`
+|Maximum atomic transfer size, in bits, of the machine (e.g. 32, 64)
+
+|`declarations`
+|object
+|N/A
+|`null`
+|Set of <<_declaration>>s, describing model elements imported from other files
+
+|`memory_map`
+|object
+|N/A
+|__Mandatory__
+|Set of <<_addressable>>s (or <<_instance>>s of them) describing the machine's memory map. For readability reasons, <<_addressable>>s under `memory_map` can be defined in-line
+
+|`peripherals`
+|object
+|N/A
+|__Mandatory__
+|Set of <<_peripheral>> <<_instance>>s featured by the machine
+
+|`overlappings`
+|object
+|N/A
+|`null`
+|Overlapping <<_peripheral>>s and <<_addressable>>s
+
+|`overlappings/memory_map`
+|array of array of string
+|N/A
+|`null`
+|Groups of overlapping (i.e. that represent the same hardware resource) <<_addressable>>s under machine's `memory_map`
+
+|`overlappings/peripherals`
+|array of array of string
+|N/A
+|`null`
+|Groups of overlapping (i.e. that represent the same hardware resource) <<_peripheral>>s
+
+|`reset_types`
+|object
+|N/A
+|`null`
+|Set of <<_reset_type>>s describing the machine's reset types
+
+|`mappings`
+|object
+|N/A
+|`null`
+|Set of machine-level mappings
+
+|`mappings/reset_values`
+|object
+|N/A
+|`null`
+|Set of machine-level <<_reset_value>> mappings
+
+|`mappings/reset_values/<selector>`
+|object
+|N/A
+|`null`
+|<<_register>> or <<_field>> selector
+
+|`mappings/reset_values/<selector>/<reset_type>`
+|object
+|N/A
+|`null`
+|<<_reset_type>> to map selected <<_register>>/<<_field>> <<_reset_value>> to
+
+|`parameters`
+|object
+|N/A
+|`null`
+|Set of machine-level <<_parameter>>s
+
+|`license`
+|string
+|N/A
+|`<undefined>`
+|Reference to license applicable to the entity and its descendants (custom URL or https://spdx.org/licenses/[SPDX identifier])
+|===
+
+=== Constraints
+
+ctr_mach_001:: `word_size` must be a multiple of 8
+ctr_mach_002:: `max_transfer_size` must be a multiple of 8
+ctr_mach_003:: <<_declaration>> keys shall conform to <<_identifier>>
+ctr_mach_004:: <<_addressable>> keys under `memory_map` shall conform to <<_identifier>>
+ctr_mach_005:: <<_peripheral>> keys shall conform to <<_identifier>>
+ctr_mach_006:: <<_parameter>> keys shall conform to <<_identifier>>
+ctr_mach_007:: All names under `overlappings/memory_map` shall reference valid <<_addressable>> names under `memory_map`
+ctr_mach_008:: All names under `overlappings/peripherals` shall reference valid <<_peripheral>> instance names under `peripherals`
+ctr_mach_009:: <<_reset_type>>s keys shall conform to <<_identifier>>
+ctr_mach_010:: `<selector>` in `mappings/reset_values/<selector>` shall conform to <<_selector>>
+ctr_mach_011:: `<reset_type>` in `mappings/reset_values/<selector>/<reset_type>` shall reference a valid <<_reset_type>> key under `reset_types`
+
+== Declaration
+
+It is possible to declare, either inline or `import` ing them, model elements in the following contexts:
+
+* <<_machine>>: <<_peripheral>>s and <<_addressable>>s
+* <<_peripheral>>: <<_addressable>>s
+* <<_addressable>>: <<_addressable>>s and <<_register>>s
+* <<_register>>: <<_field>>s
+
+ under a user-defined name. For example, the following code brings the model entity defined in `riscv/model/ns16550/model.json` to the current <<_machine>> context, under the name `ns16550`:
+
+
+----
+  "declarations": {
+    "ns16550": {
+      "import": "riscv/model/ns16550/model.json"
+    }
+  }
+----
+
+Alternatively, `ns16550` can also be declared inline:
+
+----
+  "declarations": {
+    "ns16550": {
+      "peripheral": {
+        "name": "uart_ns16550",
+        "addressables": {
+          ...
+        }
+      }
+    }
+  }
+----
+
+Now `ns16550`, no matter whether it was imported or declared inline, can be used to produce `ns16550` <<_instance>>s like `uart0` under `peripherals`:
+
+----
+  "uart0": {
+    "instance_of": "ns16550",
+    "peripheral": {
+      "base": "0x10000000"
+    }
+  },
+----
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`import`
+|string
+|No
+|`null`
+|File containing the entity to import, relative to a search path determined by the tool consuming the model.
+
+|`substitutions`
+|object
+|N/A
+|`null`
+|Key/value substitutions to apply to string values in the imported entity
+
+|`peripheral`
+|object
+|N/A
+|`null`
+|In-line peripheral declaration, see <<_peripheral>>
+
+|`addressable`
+|object
+|N/A
+|`null`
+|In-line addressable declaration, see <<_addressable>>
+
+|`register`
+|object
+|N/A
+|`null`
+|In-line register declaration, see <<_register>>
+
+|`field`
+|object
+|N/A
+|`null`
+|In-line field declaration, see <<_field>>
+|===
+
+`substitutions` can be used to apply custom changes to the imported entity, for example:
+
+----
+  "declarations": {
+    "ns16550": {
+      "import": "riscv/model/ns16550/model.json"
+      "substitutions": {"FOO": "BAR"}
+    }
+  }
+----
+
+will replace every occurrence `${FOO}` in `riscv/model/ns16550/model.json` string values with `BAR`.
+
+`substitutions` key/value sets in nested `import`s are merged recursively i.e. deeper keys/values taking precedence over those defined by shallower `import`s.
+
+=== Constraints
+
+ctr_decl_001:: Keys within `substitutions` must conform to <<_identifier>>
+ctr_decl_002:: Exactly one of `import`, `peripheral`, `addressable`, `register` and `field` shall be present
+ctr_decl_003:: `peripheral` can only appear in the context of <<_machine>>
+ctr_decl_004:: `addressable` can only appear in the context of <<_machine>>, <<_peripheral>> and <<_addressable>>
+ctr_decl_005:: `register` can only appear in the context of <<_addressable>>
+ctr_decl_006:: `field` can only appear in the context of <<_register>>
+
+== Instance
+
+It is possible to instantiate <<_declaration>> model elements, setting/overriding some of its uniquely identifying attributes such as peripheral base address:
+
+----
+  "uart0": {
+    "instance_of": "ns16550",
+    "peripheral": {
+      "base": "0x10000000"
+    }
+  },
+----
+
+In the above example, peripheral is instantiated as `uart0` with base address `0x10000000`.
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`instance_of`
+|string
+|No
+|__Mandatory__
+|Key of a <<_declaration>> in the context of the model entity where the <<_instance>> appears
+
+|`substitutions`
+|object
+|N/A
+|`null`
+|Key/value substitutions to apply to string values in the instantiated entity. These keys/values are merged (i.e. new keys/values are added, values for existing keys are replaced) with those from the <<_declaration>> referenced by `instance_of`. See <<_declaration>>s for more details on `substitutions`.
+
+|`peripheral`
+|object
+|N/A
+|`null`
+|Peripheral-specific parameters to override
+
+|`peripheral/base`
+|string
+|Yes
+|Instanced peripheral `base` value
+|Override value for peripheral base address
+
+|`peripheral/indexing`
+|object
+|N/A
+|`null`
+|Override indexing for peripheral
+
+|`addressable`
+|object
+|N/A
+|`null`
+|Addressable-specific parameters to override
+
+|`addressable/offset`
+|string
+|Yes
+|Instanced addressable `offset` value
+|Override value for addressable offset
+
+|`addressable/indexing`
+|object
+|N/A
+|`null`
+|Override indexing for addressable
+
+|`register`
+|object
+|N/A
+|`null`
+|Register-specific parameters to override
+
+|`register/offset`
+|string
+|Yes
+|Instanced register `offset` value
+|Override value for register offset
+
+|`register/indexing`
+|object
+|N/A
+|`null`
+|Override indexing for register
+
+|`field`
+|object
+|N/A
+|`null`
+|Field-specific parameters to override
+
+|`field/position`
+|integer
+|N/A
+|Instanced field `position` value
+|Override value for field position
+
+|===
+
+=== Constraints
+
+ctr_inst_001:: `instance_of` must be a <<_declaration>> key in the context of the instance (<<_machine>>, <<_peripheral>>, <<_addressable>> or <<_register>>)
+ctr_inst_002:: Keys within `substitutions` must conform to <<_identifier>>
+ctr_inst_003:: `peripheral/base` must evaluate to an unsigned integer number
+ctr_inst_004:: `addressable/offset` must evaluate to an unsigned integer number
+ctr_inst_005:: `register/offset` must evaluate to an unsigned integer number
+ctr_inst_006:: `field/position` must evaluate to a signed integer number
+
+== Addressable
+
+Addressables constitute (possibly overlapping) segments of the global <<_machine>>'s address space.
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`offset`
+|string
+|Yes
+|__Mandatory__
+a|Offset of the addressable entity, relative to:
+
+* When enclosed by another <<_addressable>>, parent's absolute address
+* When enclosed by a <<_peripheral>>, its `base` address
+* When enclosed by a <<_machine>>, `0`
+
+|`size`
+|string
+|Yes
+|__Mandatory__
+|Size of the addressable entity, in bytes
+
+|`read`
+|boolean
+|N/A
+|`true`
+|Whether the addressable entity is readable
+
+|`write`
+|boolean
+|N/A
+|`true`
+|Whether the addressable entity is writable
+
+|`execute`
+|boolean
+|N/A
+|`true`
+|Whether the addressable entity is executable
+
+|`declarations`
+|object
+|N/A
+|`null`
+|Set of <<_declaration>>s, describing model elements imported from other files
+
+|`registers`
+|object
+|N/A
+|`null`
+|Set of <<_register>>s (or <<_instance>>s of them)
+
+|`overlappings`
+|array of array of string
+|N/A
+|`null`
+|Groups of overlapping (i.e. that represent the same hardware resource) <<_register>>s
+
+|`attributes`
+|object
+|N/A
+|N/A
+|Address space attributes
+
+|`attributes/atomicity`
+|object
+|N/A
+|N/A
+|Address space atomicity attributes
+
+|`attributes/atomicity/amo_support`
+|string
+|No
+|`none`
+|Atomic Memory Operations support
+
+|`attributes/atomicity/reservability`
+|string
+|No
+|`none`
+|Reservability (LR/SC) support
+
+|`attributes/misaligned_atomicity_granule`
+|integer
+|No
+|`1`
+|Size of a misaligned atomicity granule, a naturally aligned power-of-two number of bytes
+
+|`attributes/memory_ordering`
+|string
+|No
+|`main`
+|Classification for purposes of ordering by the FENCE instruction and atomic-instruction ordering
+
+|`attributes/coherent`
+|boolean
+|N/A
+|`true`
+|Whether writes by one agent will eventually be made visible to other coherent agents in the system
+
+|`attributes/cacheable`
+|boolean
+|N/A
+|`true`
+|Whether accesses must be satisfied by the caches instead of the memory itself
+
+|`attributes/idempotent`
+|boolean
+|N/A
+|`true`
+|Whether reads and writes to an address region are idempotent
+
+|`indexing`
+|object
+|N/A
+|`null`
+|<<_indexing>> characteristics
+
+|`default`
+|object
+|N/A
+|`null`
+|Default values for contained model entities
+
+|`default/register`
+|object
+|N/A
+|`null`
+|Default values for contained <<_register>>s
+
+|`default/register/class`
+|string
+|No
+|`memory_mapped`
+|Default class for contained registers (see <<_register>> for details)
+
+|`default/register/width`
+|integer
+|No
+|Inherited from enclosing <<_peripheral>> or <<_machine>> `word_size`
+|Default width for contained registers (see <<_register>> for details)
+
+|`default/register/hw_volatile`
+|boolean
+|N/A
+|`false`
+|Default volatility for contained registers (see <<_register>> for details)
+
+|`default/register/access_policy`
+|string
+|No
+|`read_write`
+|Default access policy for contained registers (see <<_register>> for details)
+
+|`children`
+|object
+|N/A
+|`null`
+|Nested <<_addressable>>s.
+
+|`license`
+|string
+|N/A
+|`<undefined>`
+|Reference to license applicable to the entity and its descendants (custom URL or https://spdx.org/licenses/[SPDX identifier])
+|===
+
+=== Constraints
+
+ctr_addr_001:: `offset` must evaluate to an unsigned integer number
+ctr_addr_002:: `size` must evaluate to an unsigned integer number
+ctr_addr_003:: <<_register>> keys shall conform to <<_identifier>>
+ctr_addr_004:: All names under `overlappings` shall reference <<_register>> keys under `registers`
+ctr_addr_005:: `attributes/atomicity/amo_support` must be one of `none`, `swap`, `logical` or `arithmetic`
+ctr_addr_006:: `attributes/atomicity/reservability` must be one of `none`, `non_eventual` or `eventual`
+ctr_addr_007:: `default/register/class` values must be one of those supported by <<_register>>'s `class` attribute
+ctr_addr_008:: `default/register/width` values must be one of those supported by <<_register>>'s `width` attribute
+ctr_addr_009:: `default/register/hw_volatile` values must be one of those supported by <<_register>>'s `hw_volatile` attribute
+ctr_addr_010:: `default/register/access_policy` values must be one of those supported by <<_register>>'s `access_policy` attribute
+ctr_addr_011:: `attributes/misaligned_atomicity_granule` must be a power of two
+ctr_addr_012:: `attributes/memory_ordering` must be one of `main` or `io`
+ctr_addr_013:: `default/register/access_policy` value shall be consistent with `read` and `write` attribute values
+ctr_addr_014:: <<_addressable>> keys under `children` shall conform to <<_identifier>>
+
+
+== Register
+
+Registers are data instances within <<_addressable>>s. How individual registers are accessed is determined by the register's `class` attribute:
+
+`memory_mapped`:: register is accessed via common fetch/store instructions on the register's address (parent's computed address + `offset` determines the absolute address)
+`control_status`:: register is accessed via direct RISC-V's CSR read/write instructions (parent's computed address + `offset` determines the CSR index)
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`class`
+|string
+|No
+|<<_addressable>> `default/register/class`
+|Register class, see above.
+
+|`width`
+|integer
+|N/A
+|<<_addressable>> `default/register/width`
+|Number of bits in the register
+
+|`offset`
+|string
+|Yes
+|__Mandatory__
+|Zero-based offset of the register within the <<_addressable>> that contains it
+
+|`hw_volatile`
+|boolean
+|N/A
+|<<_addressable>> `default/register/hw_volatile`
+|Whether the register is considered __volatile__, i.e. it can be arbitrarily changed by hardware without any explicit software interaction
+
+|`declarations`
+|object
+|N/A
+|`null`
+|Set of <<_declaration>>s, describing model elements imported from other files
+
+|`values`
+|object
+|N/A
+|`null`
+|Set of possible <<_value>>s for the register, mutually exclusive with `fields`
+
+|`fields`
+|object
+|N/A
+|`null`
+|Set of <<_field>>s (or <<_instance>>s of them) within the register, mutually exclusive with `values`. Fields names prefixed with `_reserved` (e.g. `_reserved0`, `_reserved_0`) shall be specially considered by model consumers (e.g. don't generate accessor code, preserve value when updating other fields)
+
+|`overlappings`
+|array of array of string
+|N/A
+|`null`
+|Groups of overlapping (i.e. that represent the same hardware resource) <<_field>>s
+
+|`access_policy`
+|string
+|No
+|<<_addressable>> `default/register/access_policy`
+|Register access policy, one of `read_only`, `write_only`, `read_write`, `write_only_once` (register can't be read, written only once after reset) or `read_write_once` (register can be read anytime, written only once after reset)
+
+|`on_reset`
+|object
+|N/A
+|`null`
+|Default <<_reset_value>> for the register, if not overriden by <<_machine>> `mappings/reset_values`
+
+|`indexing`
+|object
+|N/A
+|`null`
+|<<_indexing>> characteristics
+|===
+
+=== Constraints
+
+ctr_regs_001:: `class` must be either `control_status` or `memory_mapped`
+ctr_regs_002:: `width` must be a multiple of 8
+ctr_regs_003:: `offset` must evaluate to an unsigned integer number in the range `[0, as - rs]` where `as` is the enclosing <<_addressable>> size, and `rs` is the register size, in bytes (`width / 8`)
+ctr_regs_004:: <<_value>> keys shall conform to <<_identifier>>
+ctr_regs_005:: <<_field>> keys shall conform to <<_identifier>>
+ctr_regs_006:: All names under `overlappings` shall reference valid <<_field>> names under `fields`
+ctr_regs_007:: `values` and `fields` shall not be defined together (i.e. both attributes are mutually exclusive)
+ctr_regs_008:: `access_policy` value shall be consistent with enclosing <<_addressable>> `read` and `write` attribute values
+
+== Indexing
+
+Indexing allows (possibly multi-dimensional) array-based instantiation of model elements such as <<_peripheral>>s, <<_addressable>>s and <<_register>>s.
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`dimensions`
+|array
+|N/A
+|__Mandatory__
+|Ordered list of array dimensions
+
+|`dimensions/__dimension-index__/name`
+|string
+|No
+|__Mandatory__
+|Dimension name
+
+|`dimensions/__dimension-index__/stride`
+|string
+|Yes
+|__Mandatory__
+|Distance between entries, in bytes
+
+|`dimensions/__dimension-index__/ranges`
+|array
+|N/A
+|__Mandatory__
+|List of inclusive ranges constraining valid indexes within the dimension
+
+|`dimensions/__dimension-index__/ranges/__array-index__/lower`
+|string
+|Yes
+|__Mandatory__
+|Lower bound of range
+
+|`dimensions/__dimension-index__/ranges/__array-index__/upper`
+|string
+|Yes
+|__Mandatory__
+|Upper bound of range
+|===
+
+=== Constraints
+
+ctr_indx_001:: `dimensions/__dimension-index__/name` shall conform to <<_identifier>>
+ctr_indx_002:: `dimensions/__dimension-index__/ranges` must contain one or more elements
+ctr_indx_003:: `dimensions/__dimension-index__/ranges/__array-index__/lower` must evaluate to an unsigned integer number
+ctr_indx_004:: `dimensions/__dimension-index__/ranges/__array-index__/upper` must evaluate to an unsigned integer number equal to or higher than `dimensions/__dimension-index__/ranges/__array-index__/lower`
+ctr_indx_005:: elements `dimensions/__dimension-index__/ranges` shall not overlap among them
+
+== Field
+
+Fields segment <<_register>>s into atomic data units.
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`position`
+|integer
+|N/A
+|__Mandatory__
+|Offset of the field within its containing register, where `0` is the LSB (Less Significant Bit). Negative values indicate offset from the most significant bit (i.e. `-1` is the MSB). Model consumers shall automatically convert negative to absolute values (e.g. for field access efficient code generation)
+
+|`length`
+|integer
+|N/A
+|`1`
+|Length of the field, in bits
+
+|`values`
+|object
+|N/A
+|`null`
+|Set of possible <<_value>>s for the field
+
+|`read_values`
+|object
+|N/A
+|`null`
+|Set of possible <<_value>>s obtained when reading from the field
+
+|`write_values`
+|object
+|N/A
+|`null`
+|Set of possible <<_value>>s accepted when writing to the field
+
+|`ranges`
+|array
+|N/A
+|`[]`
+|Array of acceptable value ranges for the field
+
+|`hw_volatile`
+|boolean
+|N/A
+|Inherited from enclosing <<_register>> `hw_volatile`
+|Whether the field is considered __volatile__, i.e. it can be arbitrarily changed by hardware without any explicit software interaction
+
+|`on_read`
+|array
+|N/A
+|`[]`
+a|Effect(s) of reading the field, a combination of:
+
+* `clear`, `set`, `toggle` or `modify`
+* And, optionally, `modify_external`
+
+Ignored if enclosing <<_register>> `access_policy` is `write_only` or `write_only_once`
+
+|`on_write`
+|object
+|N/A
+|`{"any": ["modify"]}`
+a|Key/value map of numeric values (or `any`) accepted by the field (key) and their effects (values), with values being a combination of:
+
+* `clear`, `set`, `toggle` or `modify`
+* Optionally, `modify_external`
+
+Ignored if enclosing <<_register>> `access_policy` is `read_only`
+
+|`on_reset`
+|object
+|N/A
+|`null`
+|Default <<_reset_value>> for the field, if not overriden by <<_machine>> `mappings/reset_values`
+
+|`write_policy`
+|string
+|No
+|`any`
+|One of `preserve` (writes must mirror the last read value), `legal` (writes must hold legal values) or `any` (any value is acceptable). Ignored if enclosing <<_register>> `access_policy` is `read_only`
+
+|`read_policy`
+|string
+|No
+|`any`
+|One of `ignore` (read values shall be ignored), `legal` (read values are always legal) or `any` (any value can be read). Ignored if enclosing <<_register>> `access_policy` is `write_only` or `write_only_once`
+|===
+
+=== Constraints
+
+ctr_fild_001:: `position` must be an integer number in the range `[-w, w - 1]` where `w` is the value of the `width` attribute from the enclosing <<_register>>
+ctr_fild_002:: `length` must be an integer number in the range `[1, w - p]` where `w` is the value of the `width` attribute from the enclosing <<_register>>, and `p` is the normalized position (`position`, or `width + position` when negative)
+ctr_fild_003:: <<_value>> keys shall conform to <<_identifier>>
+ctr_fild_004:: In `on_read` values `clear`, `set`, `toggle` and `modify` are mutually exclusive
+ctr_fild_005:: `on_write` keys shall either conform to unsigned integer <<_number>> (binary, hexadecimal or decimal) or be `any`
+ctr_fild_006:: In `on_write` values `clear`, `set`, `toggle` and `modify` are mutually exclusive
+ctr_fild_007:: Each element of `ranges` must be a 2-element array of strings that evaluate to integer numbers
+ctr_fild_008:: If both `values` and `ranges` are defined, values in `values` must all be contained by `ranges`
+ctr_fild_009:: If `hw_volatile` is `true`, then the parent <<_register>> `hw_volatile` attribute shall be also `true`
+ctr_fild_010:: Sets of values defined by `read_values` and `values` shall be disjunct
+ctr_fild_011:: Sets of values defined by `write_values` and `values` shall be disjunct
+
+== Value
+
+Named values within a particular context, such as <<_register>> or <<_field>>.
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`value`
+|string
+|Yes
+|__Mandatory__
+|Numeric value associated with the named value
+|===
+
+=== Constraints
+
+ctr_valu_001:: `value` must evaluate to an integer number
+ctr_valu_002:: If enclosed by a <<_register>>, value must fit in <<_register>>'s `width` bits
+ctr_valu_003:: If enclosed by a <<_field>>, value must fit in <<_field>>'s `length` bits
+
+== Peripheral
+
+Peripherals are the building blocks of <<_machine>>s, providing the different structural components that build its functionality up.
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`name`
+|string
+|No
+|__Mandatory__
+|Peripheral make and model
+
+|`instance`
+|string
+|No
+|Defined by the <<_instance>> key under <<_machine>>`/peripherals`
+|Peripheral instance name, which differentiates it from other instantiations of the same peripheral
+
+|`declarations`
+|object
+|N/A
+|`null`
+|Set of <<_declaration>>s, describing model elements imported from other files
+
+|`word_size`
+|integer
+|N/A
+|Inherited from enclosing <<_machine>> `word_size`
+|Default word size, in bits, of the peripheral
+
+|`base`
+|string
+|Yes
+|Must be defined when instantiating under <<_machine>>`/peripherals`
+|Base address of the peripheral
+
+|`addressables`
+|object
+|N/A
+|__Mandatory__
+|Set of <<_addressable>>s (or <<_instance>>s of them) featured by the peripheral
+
+|`overlappings`
+|array of array of string
+|N/A
+|`null`
+|Groups of overlapping (i.e. that represent the same hardware resource) <<_addressable>>s
+
+|`parameters`
+|object
+|N/A
+|`null`
+|Set of peripheral-level <<_parameter>>s
+
+|`indexing`
+|object
+|N/A
+|`null`
+|<<_indexing>> characteristics
+
+|`architecture`
+|object
+|N/A
+|`null`
+|CPU architecture attributes, if applicable
+
+|`architecture/instruction_set`
+|string
+|No
+|__Mandatory__ if `architecture` defined
+|CPU instruction set
+
+|`architecture/extensions`
+|array of strings
+|N/A
+|__Mandatory__ if `architecture` defined
+|CPU extensions
+
+|`architecture/endianness`
+|string
+|No
+|__Mandatory__  if `architecture` defined
+|CPU endianness
+
+|`license`
+|string
+|N/A
+|`<undefined>`
+|Reference to license applicable to the entity and its descendants (custom URL or https://spdx.org/licenses/[SPDX identifier])
+|===
+
+=== Constraints
+
+ctr_perp_001:: `name` must conform to <<_identifier>>
+ctr_perp_002:: `instance` must conform to <<_identifier>>
+ctr_perp_003:: `word_size` must be a multiple of 8
+ctr_perp_004:: `base` must evaluate to an unsigned integer number
+ctr_perp_005:: <<_declaration>> keys shall conform to <<_identifier>>
+ctr_perp_006:: <<_addressable>> keys shall conform to <<_identifier>>
+ctr_perp_007:: <<_parameter>> keys shall conform to <<_identifier>>
+ctr_perp_008:: All names under `overlappings` shall reference valid <<_addressable>> names under `addressables`
+ctr_perp_009:: `architecture/instruction_set` must be one of `RV32I`, `RV32E`, `RV64E`, `RV64I`, `RV128I`
+ctr_perp_010:: `architecture/endianness` must be one of `little`, `big`
+
+== Parameter
+
+Parameters attach custom data to code and other artifacts generated after <<_machine>> and <<_peripheral>> model elements.
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`stage`
+|string
+|No
+|__Mandatory__
+a|Determines the stage at which the parameter value is to be defined, one of the following:
+
+* `compile`: value of parameter is placed in a compile-time constant
+* `link`: value of parameter is placed in a global variable
+* `run`: value of parameter is obtained in run-time by calling a function or service
+
+|`class`
+|string
+|No
+|__Mandatory__
+|One of `uint8`, `uint16`, `uint32`, `uint64`, `uint128`, `int8`, `int16`, `int32`, `int64`, `int128`. Determines the type of the parameter
+
+|`value`
+|string
+|Yes
+|__Mandatory__
+|String representation of the parameter's numerical value
+|===
+
+=== Constraints
+
+ctr_parm_001:: `value` must evaluate to an unsigned integer number if `class` is unsigned (i.e. `uint8`, `uint16`, `uint32`, `uint64` or `uint128`)
+ctr_parm_002:: `value` must evaluate to a signed integer number if `class` is signed (i.e. `int8`, `int16`, `int32`, `int64` or `int128`)
+ctr_parm_003:: once evaluated, `value` must fit into the number of bits declared by `class` (`8`, `16`, `32`, `64` or `128`), in 2's complement binary representation
+
+== Reset Type
+
+Types of reset applicable to the system (e.g. cold, warm, unexpected, etc.).
+
+Only <<_common_attributes>> and their constraints apply.
+
+== Reset Value
+
+Reset values applicable to a <<_register>> or <<_field>>.
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`value`
+|string
+|No
+|__Mandatory__
+|Reset value applicable
+
+|`mask`
+|string
+|No
+|All `1` s
+|Reset mask applicable (i.e. on reset `x = (x & ~mask) \| (value & mask)`)
+|===
+
+=== Constraints
+
+ctr_regs_008:: `value` shall be a valid unsigned integer <<_number>> of no more bits than enclosing element bits (e.g. `width` for <<_register>>, `length` for <<_field>>)
+ctr_regs_009:: `mask` shall be a valid unsigned integer <<_number>> of no more bits than enclosing element bits (e.g. `width` for <<_register>>, `length` for <<_field>>)
