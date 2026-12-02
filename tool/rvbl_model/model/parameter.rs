@@ -10,10 +10,44 @@ use super::Vendor;
 use super::description::{Described, Description};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
+pub enum ParameterStage {
+    #[serde(rename = "compile")]
+    Compile,
+    #[serde(rename = "link")]
+    Link,
+    #[serde(rename = "run")]
+    Run,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub enum ParameterClass {
+    #[serde(rename = "uint8")]
+    Uint8,
+    #[serde(rename = "uint16")]
+    Uint16,
+    #[serde(rename = "uint32")]
+    Uint32,
+    #[serde(rename = "uint64")]
+    Uint64,
+    #[serde(rename = "uint128")]
+    Uint128,
+    #[serde(rename = "int8")]
+    Int8,
+    #[serde(rename = "int16")]
+    Int16,
+    #[serde(rename = "int32")]
+    Int32,
+    #[serde(rename = "int64")]
+    Int64,
+    #[serde(rename = "int128")]
+    Int128,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Parameter {
     pub description: Option<Description>,
-    pub stage: String,
-    pub class: String,
+    pub stage: ParameterStage,
+    pub class: ParameterClass,
     pub value: Option<Expression>,
     pub vendor: Option<Vendor>,
 }
