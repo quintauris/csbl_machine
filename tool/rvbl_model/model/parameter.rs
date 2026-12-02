@@ -4,6 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::evaluator::Expression;
+
 use super::Vendor;
 use super::description::{Described, Description};
 
@@ -12,7 +14,7 @@ pub struct Parameter {
     pub description: Option<Description>,
     pub stage: String,
     pub class: String,
-    pub value: Option<String>,
+    pub value: Option<Expression>,
     pub vendor: Option<Vendor>,
 }
 

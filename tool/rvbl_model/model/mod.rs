@@ -38,7 +38,7 @@ pub trait Override {
         base: &Option<String>,
         offset: &Option<String>,
         indexing: &Option<Indexing>,
-        position: &Option<i32>,
+        position: &Option<i64>,
     );
 }
 

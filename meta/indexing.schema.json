@@ -18,7 +18,7 @@
                         "$ref": "identifier.schema.json"
                     },
                     "stride": {
-                        "type": "string"
+                        "$ref": "expression.schema.json"
                     },
                     "ranges": {
                         "type": "array",
@@ -26,10 +26,10 @@
                             "type": "object",
                             "properties": {
                                 "lower": {
-                                    "type": "string"
+                                    "$ref": "expression.schema.json"
                                 },
                                 "upper": {
-                                    "type": "string"
+                                    "$ref": "expression.schema.json"
                                 }
                             }
                         },

@@ -19,7 +19,7 @@ use super::referenceable::Referenceable;
 use super::reset::ResetAction;
 use super::value::Value;
 use super::{Identifier, Override, Resolve};
-use crate::loader;
+use crate::{loader, loader::Result};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum RegisterAccessPolicy {
@@ -95,7 +95,7 @@ impl Override for Register {
         _: &Option<String>,
         offset: &Option<String>,
         indexing: &Option<Indexing>,
-        _: &Option<i32>,
+        _: &Option<i64>,
     ) {
         if let Some(o) = offset {
             self.offset = Some(o.clone());
@@ -121,14 +121,14 @@ impl Register {
         addressable: &Addressable,
         peripheral: &Peripheral,
         machine: &Machine,
-    ) -> u32 {
-        self.width.unwrap_or(
+    ) -> Result<i64> {
+        Ok(self.width.unwrap_or(
             addressable
                 .default
                 .register
                 .width
                 .unwrap_or(peripheral.word_size.unwrap_or(machine.word_size)),
-        )
+        ) as i64)
     }
 
     #[allow(unused)]

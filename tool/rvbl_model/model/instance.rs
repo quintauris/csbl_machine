@@ -9,22 +9,23 @@ use serde::{Deserialize, Serialize};
 use super::Identifier;
 use super::Vendor;
 use super::indexing::Indexing;
+use crate::evaluator::Expression;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct InstancePeripheral {
-    pub base: Option<String>,
+    pub base: Option<Expression>,
     pub indexing: Option<Indexing>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct InstanceRegister {
-    pub offset: Option<String>,
+    pub offset: Option<Expression>,
     pub indexing: Option<Indexing>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct InstanceField {
-    pub position: Option<i32>,
+    pub position: Option<Expression>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -33,6 +34,6 @@ pub struct Instance {
     pub peripheral: Option<InstancePeripheral>,
     pub register: Option<InstanceRegister>,
     pub field: Option<InstanceField>,
-    pub substitutions: Option<HashMap<String, String>>,
+    pub substitutions: Option<HashMap<Identifier, String>>,
     pub vendor: Option<Vendor>,
 }

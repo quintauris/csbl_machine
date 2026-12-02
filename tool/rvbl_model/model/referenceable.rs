@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use super::declaration::Declaration;
 use super::instance::Instance;
 use super::{Identifier, Override, Resolve};
-use crate::loader;
+use crate::{evaluator::parse_expression, loader};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(untagged)]
@@ -92,7 +92,12 @@ impl<T: Clone + DeserializeOwned + Resolve + Override> Referenceable<T> {
                     }
 
                     if let Some(f) = &reference.field {
-                        t.override_attributes(&None, &None, &None, &f.position);
+                        let position = match &f.position {
+                            Some(p) => Some(parse_expression(&p)?),
+                            None => None,
+                        };
+
+                        t.override_attributes(&None, &None, &None, &position);
                     }
 
                     *self = Referenceable::<T>::Inplace(t);

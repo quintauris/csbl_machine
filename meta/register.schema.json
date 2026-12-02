@@ -7,7 +7,7 @@
     "type": "object",
     "properties": {
         "offset": {
-            "type": "string"
+            "$ref": "expression.schema.json"
         },
         "description": {
             "$ref": "description.schema.json"

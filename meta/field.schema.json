@@ -65,7 +65,7 @@
         "on_write": {
             "type": "object",
             "patternProperties": {
-                "^(b[01]+)|(h[0-9a-fA-F])|(d?[0-9]+)|(any)$": {
+                "^(0b[01]+)|(0x[0-9a-fA-F])|([0-9]+)|(any)$": {
                     "type": "array",
                     "items": {
                         "enum": [

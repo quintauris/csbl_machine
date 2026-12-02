@@ -4,13 +4,15 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::evaluator::Expression;
+
 use super::Vendor;
 use super::description::{Described, Description};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Value {
     pub description: Option<Description>,
-    pub value: String,
+    pub value: Expression,
     pub vendor: Option<Vendor>,
 }
 

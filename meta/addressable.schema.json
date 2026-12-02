@@ -7,13 +7,13 @@
     "type": "object",
     "properties": {
         "offset": {
-            "type": "string"
+            "$ref": "expression.schema.json"
         },
         "description": {
             "$ref": "description.schema.json"
         },
         "size": {
-            "type": "string"
+            "$ref": "expression.schema.json"
         },
         "read": {
             "type": "boolean"
@@ -76,7 +76,7 @@
                     }
                 },
                 "misaligned_atomicity_granule": {
-                    "type": "string"
+                    "type": "integer"
                 },
                 "memory_ordering": {
                     "type": "string",

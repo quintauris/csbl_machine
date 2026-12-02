@@ -10,7 +10,7 @@
             "$ref": "description.schema.json"
         },
         "value": {
-            "type": "string"
+            "$ref": "expression.schema.json"
         },
         "vendor": {
             "$ref": "vendor.schema.json"

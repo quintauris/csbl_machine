@@ -16,7 +16,7 @@ use super::peripheral::Peripheral;
 use super::referenceable::Referenceable;
 use super::register::{Register, RegisterAccessPolicy, RegisterClass};
 use super::{Override, Resolve};
-use crate::{evaluator, loader};
+use crate::{evaluator, evaluator::Expression, loader};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum AddressableAttributesAtomicityAmoSupport {
@@ -80,8 +80,8 @@ pub struct AddressableDefaults {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Addressable {
     pub description: Option<Description>,
-    pub offset: Option<String>,
-    pub size: String,
+    pub offset: Option<Expression>,
+    pub size: Expression,
     pub declarations: Option<HashMap<Identifier, Declaration>>,
     pub registers: Option<HashMap<Identifier, Referenceable<Register>>>,
     pub overlappings: Option<Overlappings>,
@@ -111,7 +111,7 @@ impl Override for Addressable {
         _: &Option<String>,
         offset: &Option<String>,
         indexing: &Option<Indexing>,
-        _: &Option<i32>,
+        _: &Option<i64>,
     ) {
         if let Some(o) = offset {
             self.offset = Some(o.clone());
@@ -143,8 +143,10 @@ impl Resolve for Addressable {
 
 impl Addressable {
     #[allow(unused)]
-    pub fn resolve_offset(&self, peripheral: &Peripheral) -> i64 {
-        evaluator::parse_expression_option(&peripheral.base)
-            + evaluator::parse_expression_option(&self.offset)
+    pub fn resolve_offset(&self, peripheral: &Peripheral) -> loader::Result<i64> {
+        let base = evaluator::parse_expression_option(&peripheral.base)?;
+        let offset = evaluator::parse_expression_option(&self.offset)?;
+
+        Ok(base + offset)
     }
 }

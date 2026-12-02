@@ -17,6 +17,7 @@ use super::register::Register;
 use super::reset::ResetAction;
 use super::value::Value;
 use super::{Override, Resolve};
+use crate::loader::Result;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum FieldAction {
@@ -59,8 +60,8 @@ type FieldOnReset = ResetAction;
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Field {
     pub description: Option<Description>,
-    pub position: Option<i32>,
-    pub length: Option<u32>,
+    pub position: Option<i64>,
+    pub length: Option<i64>,
     pub values: Option<HashMap<Identifier, Value>>,
     pub read_values: Option<HashMap<Identifier, Value>>,
     pub write_values: Option<HashMap<Identifier, Value>>,
@@ -91,7 +92,7 @@ impl Override for Field {
         _: &Option<String>,
         _: &Option<String>,
         _: &Option<Indexing>,
-        position: &Option<i32>,
+        position: &Option<i64>,
     ) {
         if let Some(p) = position {
             self.position = Some(*p);
@@ -107,18 +108,18 @@ impl Field {
         addressable: &Addressable,
         peripheral: &Peripheral,
         machine: &Machine,
-    ) -> u32 {
+    ) -> Result<i64> {
         match self.position {
             Some(p) => {
                 if p < 0 {
-                    let w = register.resolve_width(&addressable, &peripheral, &machine) as i32;
+                    let w = register.resolve_width(&addressable, &peripheral, &machine)?;
 
-                    (w + p) as u32
+                    Ok(w + (p as i64))
                 } else {
-                    p as u32
+                    Ok(p as i64)
                 }
             }
-            None => 0,
+            None => Ok(0),
         }
     }
 
@@ -129,11 +130,11 @@ impl Field {
         addressable: &Addressable,
         peripheral: &Peripheral,
         machine: &Machine,
-    ) -> u32 {
-        let width = register.resolve_width(&addressable, &peripheral, &machine);
-        let position = self.resolve_position(register, &addressable, &peripheral, &machine);
+    ) -> Result<i64> {
+        let width = register.resolve_width(&addressable, &peripheral, &machine)?;
+        let position = self.resolve_position(register, &addressable, &peripheral, &machine)?;
 
-        self.length.unwrap_or(width - position)
+        Ok(self.length.unwrap_or(width - position))
     }
 
     #[allow(unused)]

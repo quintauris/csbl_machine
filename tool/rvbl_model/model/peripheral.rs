@@ -93,7 +93,7 @@ impl Override for Peripheral {
         base: &Option<String>,
         _: &Option<String>,
         indexing: &Option<Indexing>,
-        _: &Option<i32>,
+        _: &Option<i64>,
     ) {
         if let Some(b) = base {
             self.base = Some(b.clone());

@@ -21,6 +21,7 @@ pub enum Error {
     JsonError(serde_json::Error),
     ValidationError(String),
     PathError(String),
+    EvaluationError(eval::Error),
 }
 
 impl Display for Error {
@@ -31,6 +32,7 @@ impl Display for Error {
             Error::JsonError(error) => error.fmt(f),
             Error::ValidationError(error) => error.fmt(f),
             Error::PathError(error) => error.fmt(f),
+            Error::EvaluationError(error) => error.fmt(f),
         }
     }
 }

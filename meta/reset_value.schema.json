@@ -11,11 +11,11 @@
         },
         "value": {
             "type": "string",
-            "pattern": "^[01]+$"
+            "pattern": "^(0b[01]+)|(0x[0-9a-fA-F])|([0-9]+)$"
         },
         "mask": {
             "type": "string",
-            "pattern": "^[01]+$"
+            "pattern": "^(0b[01]+)|(0x[0-9a-fA-F])|([0-9]+)$"
         },
         "vendor": {
             "$ref": "vendor.schema.json"

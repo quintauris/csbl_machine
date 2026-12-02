@@ -6,7 +6,8 @@ use super::{
     Identifier, Vendor, addressable::Addressable, description::Description, machine::Machine,
     peripheral::Peripheral, register::Register,
 };
-use crate::evaluator;
+use crate::evaluator::{self, Expression};
+use crate::loader::Result;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -19,24 +20,24 @@ pub struct IndexingList {
 
 impl IndexingList {
     #[allow(unused)]
-    pub fn resolve_stride(&self) -> i64 {
+    pub fn resolve_stride(&self) -> Result<i64> {
         match &self.stride {
             Some(s) => evaluator::parse_expression(&s),
-            None => 1,
+            None => Ok(1),
         }
     }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct IndexingDimensionRange {
-    pub lower: String,
-    pub upper: String,
+    pub lower: Expression,
+    pub upper: Expression,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct IndexingDimension {
     pub name: Identifier,
-    pub stride: Option<String>,
+    pub stride: Option<Expression>,
     pub ranges: Vec<IndexingDimensionRange>,
 }
 
@@ -48,10 +49,10 @@ impl IndexingDimension {
         addressable: &Addressable,
         peripheral: &Peripheral,
         machine: &Machine,
-    ) -> u32 {
+    ) -> Result<i64> {
         match &self.stride {
-            None => register.resolve_width(&addressable, &peripheral, &machine) / 8,
-            Some(x) => evaluator::parse_expression(x.as_str()).try_into().unwrap(),
+            None => Ok(register.resolve_width(&addressable, &peripheral, &machine)? / 8),
+            Some(x) => evaluator::parse_expression(&x),
         }
     }
 }
