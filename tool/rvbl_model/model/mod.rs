@@ -47,6 +47,7 @@ mod tests {
     use once_cell::sync::Lazy;
     use std::collections::HashMap;
 
+    use super::Identifier;
     use super::addressable::{Addressable, AddressableDefaults, AddressableRegisterDefaults};
     use super::field::Field;
     use super::machine::Machine;

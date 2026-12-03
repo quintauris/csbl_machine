@@ -184,12 +184,12 @@ mod tests {
 
         assert_eq!(
             field.resolve_position(&register, &addressable, &peripheral, &machine),
-            0
+            Ok(0)
         );
         field.position = Some(5);
         assert_eq!(
             field.resolve_position(&register, &addressable, &peripheral, &machine),
-            5
+            Ok(5)
         );
     }
 
@@ -203,17 +203,17 @@ mod tests {
 
         assert_eq!(
             field.resolve_length(&register, &addressable, &peripheral, &machine),
-            128
+            Ok(128)
         );
         field.position = Some(16);
         assert_eq!(
             field.resolve_length(&register, &addressable, &peripheral, &machine),
-            112
+            Ok(112)
         );
         field.length = Some(8);
         assert_eq!(
             field.resolve_length(&register, &addressable, &peripheral, &machine),
-            8
+            Ok(8)
         );
     }
 

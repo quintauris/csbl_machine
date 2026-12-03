@@ -176,22 +176,22 @@ mod tests {
 
         assert_eq!(
             register.resolve_width(&addressable, &peripheral, &machine),
-            128
+            Ok(128)
         );
         peripheral.word_size = Some(64);
         assert_eq!(
             register.resolve_width(&addressable, &peripheral, &machine),
-            64
+            Ok(64)
         );
         addressable.default.register.width = Some(32);
         assert_eq!(
             register.resolve_width(&addressable, &peripheral, &machine),
-            32
+            Ok(32)
         );
         register.width = Some(16);
         assert_eq!(
             register.resolve_width(&addressable, &peripheral, &machine),
-            16
+            Ok(16)
         );
     }
 

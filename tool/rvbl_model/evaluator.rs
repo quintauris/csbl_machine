@@ -58,11 +58,14 @@ fn parse_number(text: &str) -> Result<i64> {
 #[cfg(test)]
 #[test]
 fn test_parse_number() {
-    assert_eq!(parse_expression("3K"), 3 * 1024);
+    assert_eq!(parse_number("212"), Ok(212));
+    assert_eq!(parse_number("3K"), Ok(3 * 1024));
+    assert_eq!(parse_number("0xFFFF"), Ok(65535));
+    assert_eq!(parse_number("0b0101"), Ok(5));
 }
 
 pub fn parse_expression(text: &Expression) -> Result<i64> {
-    let pattern = regex_static::static_regex!(r"((0x[\dA-F]+)|\d+)[KMGkmg]?");
+    let pattern = regex_static::static_regex!(r"((0x[\dA-F]+)|(0b[01]+)|\d+)[KMGkmg]?");
     let values: Vec<&str> = pattern.find_iter(text).map(|m| m.as_str()).collect();
     let mut updated = String::from(text);
 
@@ -93,43 +96,49 @@ pub fn parse_expression(text: &Expression) -> Result<i64> {
 #[test]
 fn test_parse_expression_add_sub() {
     assert_eq!(
-        parse_expression("1m + 16K + 0x5A32 + 21"),
-        (1000 * 1000) + (16 * 1024) + 0x5A32 + 21
+        parse_expression(&Expression::from("1m + 16K + 0x5A32 + 21")),
+        Ok((1000 * 1000) + (16 * 1024) + 0x5A32 + 21)
     );
 }
 
 #[cfg(test)]
 #[test]
 fn test_parse_expression_mul_div() {
-    assert_eq!(parse_expression("16K * 32 / 16"), (16 * 1024) * 32 / 16);
+    assert_eq!(
+        parse_expression(&Expression::from("16K * 32 / 16")),
+        Ok((16 * 1024) * 32 / 16)
+    );
 }
 
 #[cfg(test)]
 #[test]
 fn test_parse_expression_mod() {
-    assert_eq!(parse_expression("16K % 4"), 0);
-    assert_eq!(parse_expression("8 % 3"), 2);
+    assert_eq!(parse_expression(&Expression::from("16K % 4")), Ok(0));
+    assert_eq!(parse_expression(&Expression::from("8 % 3")), Ok(2));
 }
 
 #[cfg(test)]
 #[test]
 fn test_parse_expression_builtin() {
-    assert_eq!(parse_expression("min(10, 8, 2)"), 2);
-    assert_eq!(parse_expression("max(10, 8, 32)"), 32);
+    assert_eq!(parse_expression(&Expression::from("min(10, 8, 2)")), Ok(2));
+    assert_eq!(
+        parse_expression(&Expression::from("max(10, 8, 32)")),
+        Ok(32)
+    );
 }
 
 #[cfg(test)]
 #[test]
 fn test_parse_expression_decimal() {
-    assert_eq!(parse_expression("3.5 + 1.5"), 5);
-    assert_eq!(parse_expression("3.6 + 1.5"), 5);
-    assert_eq!(parse_expression("3.9 + 1.9"), 5);
+    assert_eq!(parse_expression(&Expression::from("3.5 + 1.5")), Ok(5));
+    assert_eq!(parse_expression(&Expression::from("3.6 + 1.5")), Ok(5));
+    assert_eq!(parse_expression(&Expression::from("3.9 + 1.9")), Ok(5));
 }
 
 #[cfg(test)]
 #[test]
 fn test_parse_expression_binary() {
-    assert_eq!(parse_expression("0b010 + 0b100"), 10);
+    assert_eq!(parse_expression(&Expression::from("0b010 + 0b100")), Ok(6));
 }
 
 #[allow(unused)]

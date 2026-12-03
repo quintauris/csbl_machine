@@ -168,7 +168,7 @@ mod tests {
             Some(i) => {
                 assert_eq!(
                     i.dimensions[0].resolve_stride(&register, &addressable, &peripheral, &machine),
-                    8
+                    Ok(8)
                 );
             }
             None => unreachable!(),
@@ -191,7 +191,7 @@ mod tests {
             Some(i) => {
                 assert_eq!(
                     i.dimensions[0].resolve_stride(&register, &addressable, &peripheral, &machine),
-                    16
+                    Ok(16)
                 );
             }
             None => unreachable!(),
@@ -207,12 +207,12 @@ mod tests {
             stride: None,
         };
 
-        assert_eq!(list.resolve_stride(), 1);
+        assert_eq!(list.resolve_stride(), Ok(1));
 
         list.stride = Some(String::from("8"));
-        assert_eq!(list.resolve_stride(), 8);
+        assert_eq!(list.resolve_stride(), Ok(8));
 
         list.stride = Some(String::from("0x10 * 2"));
-        assert_eq!(list.resolve_stride(), 32);
+        assert_eq!(list.resolve_stride(), Ok(32));
     }
 }

@@ -24,6 +24,20 @@ pub enum Error {
     EvaluationError(eval::Error),
 }
 
+impl PartialEq for Error {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::IoError(l0), Self::IoError(r0)) => l0.kind() == r0.kind(),
+            (Self::EncodingError(l0), Self::EncodingError(r0)) => l0 == r0,
+            (Self::JsonError(l0), Self::JsonError(r0)) => l0.classify() == r0.classify(),
+            (Self::ValidationError(l0), Self::ValidationError(r0)) => l0 == r0,
+            (Self::PathError(l0), Self::PathError(r0)) => l0 == r0,
+            (Self::EvaluationError(l0), Self::EvaluationError(r0)) => l0 == r0,
+            _ => false,
+        }
+    }
+}
+
 impl Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
