@@ -5,5 +5,5 @@
     "description": "Expression schema for RISC-V",
     "title": "Expression",
     "type": "string",
-    "pattern": "^[0-9a-zA-Z_\\+\\-\\*\\\\\\%\\.\\(\\)\\$\\{\\} ]+$"
+    "pattern": "^[0-9a-zA-Z_\\+\\-\\*\\/\\%\\.\\(\\)\\$\\{\\} ]+$"
 }
