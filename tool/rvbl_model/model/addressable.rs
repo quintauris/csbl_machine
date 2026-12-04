@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::Identifier;
 use super::Vendor;
+use super::VisitCursor;
 use super::declaration::Declaration;
 use super::description::{Described, Description};
 use super::indexing::Indexing;
@@ -138,6 +139,68 @@ impl Resolve for Addressable {
         }
 
         Ok(())
+    }
+}
+
+impl<'a> super::Visit<'a> for Addressable {
+    fn visit_with_cursor(
+        &'a self,
+        visitor: &dyn super::Visitor,
+        cursor: &mut VisitCursor<'a>,
+    ) -> bool {
+        let mut proceed = visitor.addressable(cursor);
+
+        if proceed {
+            for (key, addressable) in self.children.iter().flatten() {
+                if let Some(indexing) = &addressable.indexing {
+                    for indexes in indexing.iter_valid_indexes() {
+                        cursor.addressables.push((key, addressable, indexes));
+                        proceed = addressable.visit_with_cursor(visitor, cursor);
+                        cursor.addressables.pop();
+                        if !proceed {
+                            break;
+                        }
+                    }
+                } else {
+                    cursor.addressables.push((key, addressable, vec![]));
+                    addressable.visit_with_cursor(visitor, cursor);
+                    cursor.addressables.pop();
+                }
+
+                if !proceed {
+                    break;
+                }
+            }
+        }
+
+        if proceed {
+            for (key, reference) in self.registers.iter().flatten() {
+                if let Ok(register) = reference.dereference() {
+                    if let Some(indexing) = &register.indexing {
+                        for indexes in indexing.iter_valid_indexes() {
+                            cursor.register = Some((key, register, indexes));
+                            proceed = register.visit_with_cursor(visitor, cursor);
+                            if !proceed {
+                                break;
+                            }
+                        }
+                    } else {
+                        cursor.register = Some((key, register, vec![]));
+                        proceed = register.visit_with_cursor(visitor, cursor);
+                    }
+                }
+                if !proceed {
+                    break;
+                }
+            }
+        }
+
+        if proceed {
+            cursor.addressables.clear();
+            cursor.register = None;
+        }
+
+        proceed
     }
 }
 

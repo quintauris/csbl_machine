@@ -17,6 +17,7 @@ use super::parameter::Parameter;
 use super::referenceable::Referenceable;
 use super::{Override, Resolve};
 use crate::loader;
+use crate::model::VisitCursor;
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum PeripheralEndianness {
@@ -102,5 +103,42 @@ impl Override for Peripheral {
         if let Some(i) = indexing {
             self.indexing = Some(i.clone());
         }
+    }
+}
+
+impl<'a> super::Visit<'a> for Peripheral {
+    fn visit_with_cursor(
+        &'a self,
+        visitor: &dyn super::Visitor,
+        cursor: &mut VisitCursor<'a>,
+    ) -> bool {
+        let mut proceed = visitor.peripheral(cursor);
+
+        if proceed {
+            for (key, reference) in &self.addressables {
+                if let Ok(addressable) = reference.dereference() {
+                    if let Some(indexing) = &addressable.indexing {
+                        for indexes in indexing.iter_valid_indexes() {
+                            cursor.addressables.push((key, addressable, indexes));
+                            proceed = addressable.visit_with_cursor(visitor, cursor);
+                            cursor.addressables.pop();
+                            if !proceed {
+                                break;
+                            }
+                        }
+                    } else {
+                        cursor.addressables.push((key, addressable, vec![]));
+                        proceed = addressable.visit_with_cursor(visitor, cursor);
+                        cursor.addressables.pop();
+                    }
+                }
+
+                if !proceed {
+                    break;
+                }
+            }
+        }
+
+        proceed
     }
 }

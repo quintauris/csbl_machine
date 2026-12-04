@@ -6,7 +6,7 @@ use super::{
     Identifier, Vendor, addressable::Addressable, description::Description, machine::Machine,
     peripheral::Peripheral, register::Register,
 };
-use crate::evaluator::{self, Expression};
+use crate::evaluator::{self, Expression, parse_expression};
 use crate::loader::Result;
 use serde::{Deserialize, Serialize};
 
@@ -34,6 +34,48 @@ pub struct IndexingDimensionRange {
     pub upper: Expression,
 }
 
+impl IndexingDimensionRange {
+    pub fn iter(&self) -> impl Iterator<Item = i64> {
+        if let Ok(a) = parse_expression(&self.lower) {
+            if let Ok(b) = parse_expression(&self.upper) {
+                return IndexingDimensionRangeIterator {
+                    current: a,
+                    end: b + 1,
+                };
+            }
+        }
+
+        IndexingDimensionRangeIterator { current: 0, end: 0 }
+    }
+}
+
+pub struct IndexingDimensionRangeIterator {
+    current: i64,
+    end: i64,
+}
+
+impl Iterator for IndexingDimensionRangeIterator {
+    type Item = i64;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.current <= self.end {
+            let result = self.current;
+
+            self.current += 1;
+
+            Some(result)
+        } else {
+            None
+        }
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let left = (self.end - self.current) as usize;
+
+        (left, Some(left))
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct IndexingDimension {
     pub name: Identifier,
@@ -55,6 +97,10 @@ impl IndexingDimension {
             Some(x) => evaluator::parse_expression(&x),
         }
     }
+
+    pub fn iter_valid_indexes(&self) -> impl Iterator<Item = i64> {
+        self.ranges.iter().map(|r| r.iter()).flatten()
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -62,6 +108,52 @@ pub struct Indexing {
     pub description: Option<Description>,
     pub dimensions: Vec<IndexingDimension>,
     pub vendor: Option<Vendor>,
+}
+
+pub struct IndexingIterator<'a> {
+    indexing: &'a Indexing,
+    current: Vec<usize>,
+}
+
+impl Iterator for IndexingIterator<'_> {
+    type Item = Vec<i64>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let mut result: Vec<i64> = Vec::new();
+
+        for (dimension, index) in self
+            .indexing
+            .dimensions
+            .iter()
+            .zip(self.current.iter_mut())
+            .rev()
+        {
+            if *index < dimension.iter_valid_indexes().count() {
+                *index += 1;
+                result.push(dimension.iter_valid_indexes().nth(*index).unwrap());
+                break;
+            } else {
+                result.push(dimension.iter_valid_indexes().next().unwrap());
+                *index = 0;
+            }
+        }
+
+        if result.is_empty() {
+            None
+        } else {
+            result.reverse();
+            Some(result)
+        }
+    }
+}
+
+impl Indexing {
+    pub fn iter_valid_indexes(&self) -> impl Iterator<Item = Vec<i64>> {
+        IndexingIterator {
+            indexing: self,
+            current: self.dimensions.iter().map(|_| 0).collect(),
+        }
+    }
 }
 
 #[cfg(test)]

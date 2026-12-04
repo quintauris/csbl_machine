@@ -26,10 +26,112 @@ pub type Identifier = String;
 
 pub type Vendor = HashMap<String, serde_json::Value>;
 
+pub type Selector = PathBuf;
+
 pub trait Resolve {
     fn resolve(&mut self, _: &PathBuf, _: &PathBuf) -> loader::Result<()> {
         Ok(())
     }
+}
+
+pub struct VisitCursor<'a> {
+    peripheral: Option<(&'a String, &'a peripheral::Peripheral, Vec<i64>)>,
+    addressables: Vec<(&'a String, &'a addressable::Addressable, Vec<i64>)>,
+    register: Option<(&'a String, &'a register::Register, Vec<i64>)>,
+    field: Option<(&'a String, &'a field::Field)>,
+}
+
+impl VisitCursor<'_> {
+    fn selector(&self) -> Selector {
+        let mut result = PathBuf::from("/");
+
+        if let Some((name, _, indexes)) = &self.peripheral {
+            result.push("peripherals");
+            result.push(name);
+
+            if !indexes.is_empty() {
+                result.push(
+                    indexes
+                        .iter()
+                        .map(|x| x.to_string())
+                        .collect::<Vec<String>>()
+                        .join("/"),
+                );
+            }
+
+            if !self.addressables.is_empty() {
+                result.push("addressables");
+            }
+        } else {
+            result.push("memory_map");
+        }
+
+        let mut count = self.addressables.len();
+
+        for (name, _, indexes) in &self.addressables {
+            result.push(name);
+
+            if !indexes.is_empty() {
+                result.push(
+                    indexes
+                        .iter()
+                        .map(|x| x.to_string())
+                        .collect::<Vec<String>>()
+                        .join("/"),
+                );
+            }
+
+            count -= 1;
+
+            if count > 0 {
+                result.push("children");
+            }
+        }
+
+        if let Some((name, _, indexes)) = &self.register {
+            result.push("registers");
+            result.push(name);
+
+            if !indexes.is_empty() {
+                result.push(
+                    indexes
+                        .iter()
+                        .map(|x| x.to_string())
+                        .collect::<Vec<String>>()
+                        .join("/"),
+                );
+            }
+        }
+
+        if let Some((name, _)) = self.field {
+            result.push("fields");
+            result.push(name);
+        }
+
+        result
+    }
+}
+
+pub trait Visitor {
+    fn peripheral(&self, _: &VisitCursor) -> bool {
+        true
+    }
+
+    fn addressable(&self, _: &VisitCursor) -> bool {
+        true
+    }
+
+    fn register(&self, _: &VisitCursor) -> bool {
+        true
+    }
+
+    fn field(&self, _: &VisitCursor) -> bool {
+        true
+    }
+}
+
+pub trait Visit<'a> {
+    fn visit_with_cursor(&'a self, visitor: &dyn Visitor, cursor: &mut VisitCursor<'a>) -> bool;
 }
 
 pub trait Override {

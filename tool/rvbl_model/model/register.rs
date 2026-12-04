@@ -19,6 +19,7 @@ use super::referenceable::Referenceable;
 use super::reset::ResetAction;
 use super::value::Value;
 use super::{Identifier, Override, Resolve};
+use crate::model::VisitCursor;
 use crate::{loader, loader::Result};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -159,6 +160,34 @@ impl Register {
                 .clone()
                 .unwrap_or(RegisterAccessPolicy::ReadWrite),
         )
+    }
+}
+
+impl<'a> super::Visit<'a> for Register {
+    fn visit_with_cursor(
+        &'a self,
+        visitor: &dyn super::Visitor,
+        cursor: &mut VisitCursor<'a>,
+    ) -> bool {
+        let mut proceed = visitor.register(cursor);
+
+        if proceed {
+            for (key, reference) in self.fields.iter().flatten() {
+                if let Ok(field) = reference.dereference() {
+                    cursor.field = Some((key, field));
+                    proceed = visitor.field(&cursor);
+                    if !proceed {
+                        break;
+                    }
+                }
+            }
+        }
+
+        if proceed {
+            cursor.field = None;
+        }
+
+        proceed
     }
 }
 
