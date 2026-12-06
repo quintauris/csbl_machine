@@ -2,7 +2,10 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // https://www.apache.org/licenses/LICENSE-2.0
 
-use std::{collections::HashMap, path::PathBuf};
+use std::{
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+};
 
 use serde::{Deserialize, Serialize};
 
@@ -68,12 +71,14 @@ impl Resolve for Machine {
         &mut self,
         meta_model_search_path: &PathBuf,
         include_search_path: &PathBuf,
+        dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {
         for (_, reference) in &mut self.memory_map {
             reference.resolve(
                 &self.declarations,
                 meta_model_search_path,
                 include_search_path,
+                dependencies,
             )?;
         }
 
@@ -91,12 +96,17 @@ impl Resolve for Machine {
                         &self.declarations,
                         meta_model_search_path,
                         include_search_path,
+                        dependencies,
                     )?;
 
                     if let Ok(peripheral) = reference.dereference_mut() {
                         peripheral.instance = Some(key.clone());
                         peripheral.base = parameters.base.clone();
-                        peripheral.resolve(meta_model_search_path, include_search_path)?;
+                        peripheral.resolve(
+                            meta_model_search_path,
+                            include_search_path,
+                            dependencies,
+                        )?;
                     }
                 }
                 None => {

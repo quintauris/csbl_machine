@@ -18,7 +18,10 @@ pub mod reset;
 pub mod value;
 
 use indexing::Indexing;
-use std::{collections::HashMap, path::PathBuf};
+use std::{
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+};
 
 use crate::loader;
 
@@ -29,7 +32,12 @@ pub type Vendor = HashMap<String, serde_json::Value>;
 pub type Selector = PathBuf;
 
 pub trait Resolve {
-    fn resolve(&mut self, _: &PathBuf, _: &PathBuf) -> loader::Result<()> {
+    fn resolve(
+        &mut self,
+        _: &PathBuf,
+        _: &PathBuf,
+        _: &mut HashSet<PathBuf>,
+    ) -> loader::Result<()> {
         Ok(())
     }
 }

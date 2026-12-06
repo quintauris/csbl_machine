@@ -2,10 +2,8 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // https://www.apache.org/licenses/LICENSE-2.0
 
-use std::{
-    collections::{HashMap, HashSet},
-    path::PathBuf,
-};
+use std::collections::HashSet;
+use std::{collections::HashMap, path::PathBuf};
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
@@ -26,7 +24,8 @@ impl<T: Clone + DeserializeOwned + Resolve + Override> Referenceable<T> {
         instance: &Instance,
         declarations: &Option<HashMap<Identifier, Declaration>>,
         meta_model_search_path: &PathBuf,
-        search_path: &PathBuf,
+        include_search_path: &PathBuf,
+        dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<T> {
         let error_unsupported = Err(loader::Error::ValidationError(format!(
             "In-line declarations are not yet supported.",
@@ -38,7 +37,6 @@ impl<T: Clone + DeserializeOwned + Resolve + Override> Referenceable<T> {
         {
             Some((_, import)) => {
                 if let Some(file) = &import.file {
-                    let mut dependencies: HashSet<PathBuf> = [].into();
                     let mut parameters = match &import.substitutions {
                         Some(s) => s.clone(),
                         None => HashMap::new(),
@@ -54,9 +52,9 @@ impl<T: Clone + DeserializeOwned + Resolve + Override> Referenceable<T> {
                     loader::load_model::<T>(
                         &PathBuf::from(&file),
                         meta_model_search_path,
-                        search_path,
+                        include_search_path,
                         &parameters,
-                        &mut dependencies,
+                        dependencies,
                     )
                 } else {
                     error_unsupported
@@ -74,6 +72,7 @@ impl<T: Clone + DeserializeOwned + Resolve + Override> Referenceable<T> {
         declarations: &Option<HashMap<Identifier, Declaration>>,
         meta_model_search_path: &PathBuf,
         include_search_path: &PathBuf,
+        dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {
         match self {
             Referenceable::Reference(reference) => match Referenceable::<T>::lookup(
@@ -81,6 +80,7 @@ impl<T: Clone + DeserializeOwned + Resolve + Override> Referenceable<T> {
                 declarations,
                 meta_model_search_path,
                 include_search_path,
+                dependencies,
             ) {
                 Ok(mut t) => {
                     if let Some(p) = &reference.peripheral {

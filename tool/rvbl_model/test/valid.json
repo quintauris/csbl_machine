@@ -1,5 +1,6 @@
 {
     "entry": [
-        "there's JSON here"
+        "there's JSON here",
+        "$SUBSTITUTION"
     ]
 }

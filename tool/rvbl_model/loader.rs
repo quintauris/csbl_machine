@@ -2,7 +2,6 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // https://www.apache.org/licenses/LICENSE-2.0
 
-use log::error;
 use serde::de::DeserializeOwned;
 use serde_json::Value as JsonValue;
 use std::{
@@ -67,7 +66,7 @@ fn test_load() -> Result<()> {
 
     assert_eq!(
         valid,
-        "{\n    \"entry\": [\n        \"there's JSON here\"\n    ]\n}\n"
+        "{\n    \"entry\": [\n        \"there's JSON here\",\n        \"$SUBSTITUTION\"\n    ]\n}\n"
     );
 
     assert!(not_found.is_err());
@@ -98,11 +97,9 @@ fn test_parse() {
 
 pub fn preprocess<'a>(
     value: &'a mut JsonValue,
-    search_path: &'a PathBuf,
     parameters: &'a HashMap<String, String>,
-    dependencies: &'a mut HashSet<PathBuf>,
 ) -> Result<&'a mut JsonValue> {
-    scan(value, parameters, search_path, dependencies)?;
+    scan(value, parameters)?;
 
     Ok(value)
 }
@@ -146,95 +143,37 @@ where
 #[cfg(test)]
 #[test]
 fn test_preprocess() -> Result<()> {
-    let source = load(&PathBuf::from("test/include_source.json"))?;
-    let mut parsed = parse(&source.as_str())?;
-    let mut dependencies: HashSet<PathBuf> = [].into();
-    let mut parameters: HashMap<String, String> = [].into();
-    let search_path = PathBuf::from("./test");
-    let preprocessed = preprocess(
-        &mut parsed,
-        &search_path,
-        &mut parameters,
-        &mut dependencies,
-    );
+    let source = load(&PathBuf::from("test/valid.json"))?;
+    let string = "foo";
+    let mut parsed = parse(&source)?;
+    let mut parameters = HashMap::from([(String::from("SUBSTITUTION"), String::from(string))]);
+    let preprocessed = preprocess(&mut parsed, &mut parameters);
+    let target = preprocessed.unwrap();
 
-    assert!(
-        preprocessed
-            .as_ref()
-            .is_ok_and(|j| j["data"]["value"].as_str().is_some_and(|s| s == "foo"))
-    );
-    assert!(preprocessed.as_ref().is_ok_and(|j| {
-        j["data"]["array"]
-            .as_array()
-            .is_some_and(|a| a[0].as_str().is_some_and(|s| s == "bar"))
-    }));
+    assert!(target.is_object());
+    assert!(target["entry"].is_array());
+    assert!(target["entry"][0].is_string());
+    assert!(target["entry"][1].is_string());
+    assert!(target["entry"][1].as_str() == Some(string));
 
     Ok(())
 }
 
-fn resolve_path(path: &PathBuf, search_path: &PathBuf) -> Result<PathBuf> {
-    if path.exists() {
-        Ok(path.clone())
-    } else if search_path.join(path).exists() {
-        Ok(search_path.join(path))
-    } else {
-        Err(Error::IoError(std::io::Error::from(
-            std::io::ErrorKind::NotFound,
-        )))
-    }
-}
-
-fn scan(
-    value: &mut JsonValue,
-    parameters: &HashMap<String, String>,
-    search_path: &PathBuf,
-    dependencies: &mut HashSet<PathBuf>,
-) -> Result<()> {
-    if value.is_object() {
-        if value.as_object().unwrap().contains_key("include") && value["include"].is_string() {
-            let path = PathBuf::from(value["include"].as_str().unwrap());
-            let resolved_path = resolve_path(&path, search_path)?;
-            let text = load(&resolved_path)?;
-            let mut parameters = parameters.clone();
-
-            dependencies.insert(path.clone());
-
-            match parse(&text) {
-                Ok(mut content) => {
-                    for (k, v) in value.as_object().unwrap().iter() {
-                        if v.is_string() && (k != "include") {
-                            parameters.insert(k.to_string(), v.as_str().unwrap().to_string());
-                        }
-                    }
-
-                    preprocess(&mut content, search_path, &parameters, dependencies)?;
-                    mem::swap(&mut content, value);
-                }
-                Err(_) => error!(
-                    "Unable to parse {}.",
-                    resolved_path.as_os_str().to_str().unwrap()
-                ),
-            };
-        } else {
-            value
-                .as_object_mut()
-                .unwrap()
-                .iter_mut()
-                .for_each(|(_, value)| {
-                    let _ = scan(value, parameters, search_path, dependencies);
-                });
+fn scan(value: &mut JsonValue, parameters: &HashMap<String, String>) -> Result<()> {
+    if let Some(object) = value.as_object_mut() {
+        for (_, v) in object {
+            let _ = scan(v, parameters);
         }
-    } else if value.is_array() {
-        value.as_array_mut().unwrap().iter_mut().for_each(|item| {
-            let _ = scan(item, parameters, search_path, dependencies);
-        });
-    } else if value.is_string() {
+    } else if let Some(array) = value.as_array_mut() {
+        for i in array {
+            let _ = scan(i, parameters);
+        }
+    } else if let Some(string) = value.as_str() {
         let pattern = regex_static::static_regex!(r"\$[A-Z][A-Z0-9_]*");
-        let text = value.as_str().unwrap();
-        let values: Vec<&str> = pattern.find_iter(text).map(|m| m.as_str()).collect();
+        let values: Vec<&str> = pattern.find_iter(string).map(|m| m.as_str()).collect();
 
         if !values.is_empty() {
-            let mut updated = String::from(text);
+            let mut updated = String::from(string);
 
             for v in values {
                 let key = v[1..].to_string();
@@ -281,7 +220,7 @@ where
     let model_data = load(&input_path)?;
     let mut model = parse(&model_data)?;
 
-    preprocess(&mut model, include_search_path, parameters, dependencies)?;
+    preprocess(&mut model, parameters)?;
 
     let type_name = std::any::type_name::<T>().split("::").last().unwrap();
     let schema_file_name = format!("{}.schema.json", type_name.to_lowercase());
@@ -290,10 +229,15 @@ where
     validate(&model, &meta_model_path)?;
 
     match deserialize::<T>(model) {
-        Ok(mut result) => match result.resolve(meta_model_search_path, include_search_path) {
-            Ok(_) => Ok(result),
-            Err(e) => Err(e),
-        },
+        Ok(mut result) => {
+            match result.resolve(meta_model_search_path, include_search_path, dependencies) {
+                Ok(_) => {
+                    dependencies.insert(input_path.clone());
+                    Ok(result)
+                }
+                Err(e) => Err(e),
+            }
+        }
         Err(e) => Err(e),
     }
 }

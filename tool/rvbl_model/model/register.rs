@@ -2,7 +2,10 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // https://www.apache.org/licenses/LICENSE-2.0
 
-use std::{collections::HashMap, path::PathBuf};
+use std::{
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+};
 
 use serde::{Deserialize, Serialize};
 
@@ -77,12 +80,14 @@ impl Resolve for Register {
         &mut self,
         meta_model_search_path: &PathBuf,
         include_search_path: &PathBuf,
+        dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {
         for (_, reference) in &mut self.fields.iter_mut().flatten() {
             reference.resolve(
                 &self.declarations,
                 meta_model_search_path,
                 include_search_path,
+                dependencies,
             )?;
         }
 
