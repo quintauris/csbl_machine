@@ -243,7 +243,7 @@ ctr_mach_008:: All names under `overlappings/peripherals` shall reference valid 
 ctr_mach_009:: <<_reset_type>>s keys shall conform to <<_identifier>>
 ctr_mach_010:: `<selector>` in `mappings/reset_values/<selector>` shall conform to <<_selector>>
 ctr_mach_011:: `<reset_type>` in `mappings/reset_values/<selector>/<reset_type>` shall reference a valid <<_reset_type>> key under `reset_types`
-ctr_mach_001:: `name` must conform to <<_identifier>
+ctr_mach_001:: `name` must conform to <<_identifier>>
 
 == Declaration
 
@@ -254,8 +254,7 @@ It is possible to declare, either inline or `import` ing them, model elements in
 * <<_addressable>>: <<_addressable>>s and <<_register>>s
 * <<_register>>: <<_field>>s
 
- under a user-defined name. For example, the following code brings the model entity defined in `riscv/model/ns16550/model.json` to the current <<_machine>> context, under the name `ns16550`:
-
+under a user-defined name. For example, the following code brings the model entity defined in `riscv/model/ns16550/model.json` to the current <<_machine>> context, under the name `ns16550`:
 
 ----
   "declarations": {

@@ -19,7 +19,7 @@
         "declarations": {
             "type": "object",
             "patternProperties": {
-                "^[a-za-z_]\\w*$": {
+                "^[a-zA-Z_]\\w*$": {
                     "$ref": "declaration.schema.json"
                 }
             }
@@ -27,7 +27,7 @@
         "addressables": {
             "type": "object",
             "patternProperties": {
-                "^[a-za-z_]\\w*$": {
+                "^[a-zA-Z_]\\w*$": {
                     "anyOf": [
                         {
                             "$ref": "addressable.schema.json"

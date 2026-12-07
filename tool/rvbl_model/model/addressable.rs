@@ -20,7 +20,11 @@ use super::peripheral::Peripheral;
 use super::referenceable::Referenceable;
 use super::register::{Register, RegisterAccessPolicy, RegisterClass};
 use super::{Override, Resolve};
-use crate::{evaluator, evaluator::Expression, loader};
+use crate::{
+    evaluator::{self, Expression},
+    loader,
+    model::instance::{InstanceAddressable, InstanceRegister},
+};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub enum AddressableAttributesAtomicityAmoSupport {
@@ -96,7 +100,7 @@ pub struct Addressable {
     pub vendor: Option<Vendor>,
     pub indexing: Option<Indexing>,
     pub default: AddressableDefaults,
-    pub children: Option<HashMap<Identifier, Addressable>>,
+    pub children: Option<HashMap<Identifier, Referenceable<Addressable>>>,
     pub license: Option<String>,
 }
 
@@ -134,13 +138,76 @@ impl Resolve for Addressable {
         include_search_path: &PathBuf,
         dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {
-        for (_, reference) in &mut self.registers.iter_mut().flatten() {
-            reference.resolve(
-                &self.declarations,
-                meta_model_search_path,
-                include_search_path,
-                dependencies,
-            )?;
+        for (key, reference) in &mut self.registers.iter_mut().flatten() {
+            let reference_register = match reference {
+                Referenceable::Reference(r) => r.register.clone(),
+                Referenceable::Inplace(i) => Some(InstanceRegister {
+                    offset: i.offset.clone(),
+                    indexing: i.indexing.clone(),
+                }),
+            };
+
+            match reference_register {
+                Some(parameters) => {
+                    reference.resolve(
+                        &self.declarations,
+                        meta_model_search_path,
+                        include_search_path,
+                        dependencies,
+                    )?;
+
+                    if let Ok(register) = reference.dereference_mut() {
+                        register.offset = parameters.offset.clone();
+                        register.indexing = parameters.indexing.clone();
+                        register.resolve(
+                            meta_model_search_path,
+                            include_search_path,
+                            dependencies,
+                        )?;
+                    }
+                }
+                None => {
+                    return Err(loader::Error::ValidationError(format!(
+                        "Missing reference parameters in register instantiation '{key}'."
+                    )));
+                }
+            }
+        }
+
+        for (key, reference) in &mut self.children.iter_mut().flatten() {
+            let reference_addressable = match reference {
+                Referenceable::Reference(r) => r.addressable.clone(),
+                Referenceable::Inplace(i) => Some(InstanceAddressable {
+                    offset: i.offset.clone(),
+                    indexing: i.indexing.clone(),
+                }),
+            };
+
+            match reference_addressable {
+                Some(parameters) => {
+                    reference.resolve(
+                        &self.declarations,
+                        meta_model_search_path,
+                        include_search_path,
+                        dependencies,
+                    )?;
+
+                    if let Ok(addressable) = reference.dereference_mut() {
+                        addressable.offset = parameters.offset.clone();
+                        addressable.indexing = parameters.indexing.clone();
+                        addressable.resolve(
+                            meta_model_search_path,
+                            include_search_path,
+                            dependencies,
+                        )?;
+                    }
+                }
+                None => {
+                    return Err(loader::Error::ValidationError(format!(
+                        "Missing reference parameters in addressable instantiation '{key}'."
+                    )));
+                }
+            }
         }
 
         Ok(())
@@ -156,20 +223,22 @@ impl<'a> super::Visit<'a> for Addressable {
         let mut proceed = visitor.addressable(cursor);
 
         if proceed {
-            for (key, addressable) in self.children.iter().flatten() {
-                if let Some(indexing) = &addressable.indexing {
-                    for indexes in indexing.iter_valid_indexes() {
-                        cursor.addressables.push((key, addressable, indexes));
-                        proceed = addressable.visit_with_cursor(visitor, cursor);
-                        cursor.addressables.pop();
-                        if !proceed {
-                            break;
+            for (key, reference) in self.children.iter().flatten() {
+                if let Ok(addressable) = reference.dereference() {
+                    if let Some(indexing) = &addressable.indexing {
+                        for indexes in indexing.iter_valid_indexes() {
+                            cursor.addressables.push((key, addressable, indexes));
+                            proceed = addressable.visit_with_cursor(visitor, cursor);
+                            cursor.addressables.pop();
+                            if !proceed {
+                                break;
+                            }
                         }
+                    } else {
+                        cursor.addressables.push((key, addressable, vec![]));
+                        addressable.visit_with_cursor(visitor, cursor);
+                        cursor.addressables.pop();
                     }
-                } else {
-                    cursor.addressables.push((key, addressable, vec![]));
-                    addressable.visit_with_cursor(visitor, cursor);
-                    cursor.addressables.pop();
                 }
 
                 if !proceed {

@@ -22,7 +22,7 @@ use super::referenceable::Referenceable;
 use super::reset::ResetAction;
 use super::value::Value;
 use super::{Identifier, Override, Resolve};
-use crate::model::VisitCursor;
+use crate::model::{VisitCursor, instance::InstanceField};
 use crate::{loader, loader::Result};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -82,13 +82,33 @@ impl Resolve for Register {
         include_search_path: &PathBuf,
         dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {
-        for (_, reference) in &mut self.fields.iter_mut().flatten() {
-            reference.resolve(
-                &self.declarations,
-                meta_model_search_path,
-                include_search_path,
-                dependencies,
-            )?;
+        for (key, reference) in &mut self.fields.iter_mut().flatten() {
+            let reference_field = match reference {
+                Referenceable::Reference(r) => r.field.clone(),
+                Referenceable::Inplace(i) => Some(InstanceField {
+                    position: i.position.clone(),
+                }),
+            };
+
+            match reference_field {
+                Some(parameters) => {
+                    reference.resolve(
+                        &self.declarations,
+                        meta_model_search_path,
+                        include_search_path,
+                        dependencies,
+                    )?;
+
+                    if let Ok(field) = reference.dereference_mut() {
+                        field.position = parameters.position.clone();
+                    }
+                }
+                None => {
+                    return Err(loader::Error::ValidationError(format!(
+                        "Missing reference parameters in field instantiation '{key}'."
+                    )));
+                }
+            }
         }
 
         Ok(())

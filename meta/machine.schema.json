@@ -26,7 +26,7 @@
         "declarations": {
             "type": "object",
             "patternProperties": {
-                "^[a-za-z_]\\w*$": {
+                "^[a-zA-Z_]\\w*$": {
                     "$ref": "declaration.schema.json"
                 }
             }
@@ -50,7 +50,14 @@
             "type": "object",
             "patternProperties": {
                 "^[a-zA-Z_]\\w$": {
-                    "$ref": "instance.schema.json"
+                    "anyOf": [
+                        {
+                            "$ref": "peripheral.schema.json"
+                        },
+                        {
+                            "$ref": "instance.schema.json"
+                        }
+                    ]
                 }
             }
         },

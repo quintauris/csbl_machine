@@ -21,12 +21,12 @@ use super::parameter::Parameter;
 use super::peripheral::Peripheral;
 use super::referenceable::Referenceable;
 use super::reset::{ResetAction, ResetType};
-use crate::loader;
 use crate::model::Selector;
 use crate::model::Visit;
 use crate::model::VisitCursor;
 use crate::model::field::Field;
 use crate::model::register::Register;
+use crate::{loader, model::instance::InstanceAddressable};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct MachineOverlappings {
@@ -73,22 +73,50 @@ impl Resolve for Machine {
         include_search_path: &PathBuf,
         dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {
-        for (_, reference) in &mut self.memory_map {
-            reference.resolve(
-                &self.declarations,
-                meta_model_search_path,
-                include_search_path,
-                dependencies,
-            )?;
+        for (key, reference) in &mut self.memory_map {
+            let reference_addressable = match reference {
+                Referenceable::Reference(r) => r.addressable.clone(),
+                Referenceable::Inplace(i) => Some(InstanceAddressable {
+                    offset: i.offset.clone(),
+                    indexing: i.indexing.clone(),
+                }),
+            };
+
+            match reference_addressable {
+                Some(parameters) => {
+                    reference.resolve(
+                        &self.declarations,
+                        meta_model_search_path,
+                        include_search_path,
+                        dependencies,
+                    )?;
+
+                    if let Ok(addressable) = reference.dereference_mut() {
+                        addressable.offset = parameters.offset.clone();
+                        addressable.indexing = parameters.indexing.clone();
+                        addressable.resolve(
+                            meta_model_search_path,
+                            include_search_path,
+                            dependencies,
+                        )?;
+                    }
+                }
+                None => {
+                    return Err(loader::Error::ValidationError(format!(
+                        "Missing reference parameters in addressable instantiation '{key}'."
+                    )));
+                }
+            }
         }
 
         for (key, reference) in &mut self.peripherals {
-            let mut reference_peripheral: Option<InstancePeripheral> = None;
-
-            match reference {
-                Referenceable::Reference(r) => reference_peripheral = r.peripheral.clone(),
-                Referenceable::Inplace(_) => {}
-            }
+            let reference_peripheral = match reference {
+                Referenceable::Reference(r) => r.peripheral.clone(),
+                Referenceable::Inplace(i) => Some(InstancePeripheral {
+                    base: i.base.clone(),
+                    indexing: i.indexing.clone(),
+                }),
+            };
 
             match reference_peripheral {
                 Some(parameters) => {
@@ -102,6 +130,7 @@ impl Resolve for Machine {
                     if let Ok(peripheral) = reference.dereference_mut() {
                         peripheral.instance = Some(key.clone());
                         peripheral.base = parameters.base.clone();
+                        peripheral.indexing = parameters.indexing.clone();
                         peripheral.resolve(
                             meta_model_search_path,
                             include_search_path,
@@ -111,7 +140,7 @@ impl Resolve for Machine {
                 }
                 None => {
                     return Err(loader::Error::ValidationError(format!(
-                        "Missing reference parameters."
+                        "Missing reference parameters peripheral instantiation '{key}'."
                     )));
                 }
             }

@@ -27,7 +27,7 @@
         "declarations": {
             "type": "object",
             "patternProperties": {
-                "^[a-za-z_]\\w*$": {
+                "^[a-zA-Z_]\\w*$": {
                     "$ref": "declaration.schema.json"
                 }
             }
@@ -35,7 +35,7 @@
         "values": {
             "type": "object",
             "patternProperties": {
-                "^[a-za-z_]\\w*$": {
+                "^[a-zA-Z_]\\w*$": {
                     "$ref": "value.schema.json"
                 }
             }
@@ -43,7 +43,7 @@
         "fields": {
             "type": "object",
             "patternProperties": {
-                "^[a-za-z_]\\w*$": {
+                "^[a-zA-Z_]\\w*$": {
                     "anyOf": [
                         {
                             "$ref": "field.schema.json"

@@ -35,7 +35,7 @@
         "registers": {
             "type": "object",
             "patternProperties": {
-                "^[a-za-z_]\\w*$": {
+                "^[a-zA-Z_]\\w*$": {
                     "anyOf": [
                         {
                             "$ref": "register.schema.json"
@@ -143,7 +143,7 @@
         "children": {
             "type": "object",
             "patternProperties": {
-                "^[a-za-z_]\\w*$": {
+                "^[a-zA-Z_]\\w*$": {
                     "anyOf": [
                         {
                             "$ref": "addressable.schema.json"

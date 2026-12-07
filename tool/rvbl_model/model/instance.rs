@@ -18,20 +18,23 @@ pub struct InstancePeripheral {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct InstanceRegister {
+pub struct InstanceAddressable {
     pub offset: Option<Expression>,
     pub indexing: Option<Indexing>,
 }
 
+pub type InstanceRegister = InstanceAddressable;
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct InstanceField {
-    pub position: Option<Expression>,
+    pub position: Option<i64>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Instance {
     pub instance_of: Identifier,
     pub peripheral: Option<InstancePeripheral>,
+    pub addressable: Option<InstanceAddressable>,
     pub register: Option<InstanceRegister>,
     pub field: Option<InstanceField>,
     pub substitutions: Option<HashMap<Identifier, String>>,

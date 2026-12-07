@@ -19,8 +19,8 @@ use super::overlappings::Overlappings;
 use super::parameter::Parameter;
 use super::referenceable::Referenceable;
 use super::{Override, Resolve};
-use crate::loader;
 use crate::model::VisitCursor;
+use crate::{loader, model::instance::InstanceAddressable};
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum PeripheralEndianness {
@@ -48,7 +48,6 @@ pub struct PeripheralArchitecture {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Peripheral {
     pub name: Identifier,
-    #[serde(skip)]
     pub base: Option<String>,
     pub description: Option<Description>,
     pub instance: Option<Identifier>,
@@ -80,13 +79,40 @@ impl Resolve for Peripheral {
         include_search_path: &PathBuf,
         dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {
-        for (_, reference) in &mut self.addressables {
-            reference.resolve(
-                &self.declarations,
-                meta_model_search_path,
-                include_search_path,
-                dependencies,
-            )?;
+        for (key, reference) in &mut self.addressables {
+            let reference_addressable = match reference {
+                Referenceable::Reference(r) => r.addressable.clone(),
+                Referenceable::Inplace(i) => Some(InstanceAddressable {
+                    offset: i.offset.clone(),
+                    indexing: i.indexing.clone(),
+                }),
+            };
+
+            match reference_addressable {
+                Some(parameters) => {
+                    reference.resolve(
+                        &self.declarations,
+                        meta_model_search_path,
+                        include_search_path,
+                        dependencies,
+                    )?;
+
+                    if let Ok(addressable) = reference.dereference_mut() {
+                        addressable.offset = parameters.offset.clone();
+                        addressable.indexing = parameters.indexing.clone();
+                        addressable.resolve(
+                            meta_model_search_path,
+                            include_search_path,
+                            dependencies,
+                        )?;
+                    }
+                }
+                None => {
+                    return Err(loader::Error::ValidationError(format!(
+                        "Missing reference parameters peripheral instantiation '{key}'."
+                    )));
+                }
+            }
         }
 
         Ok(())
