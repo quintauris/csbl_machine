@@ -344,7 +344,7 @@ Now `ns16550`, no matter whether it was imported or declared inline, can be used
 
 will replace every occurrence `${FOO}` in `riscv/model/ns16550/model.json` string values with `BAR`.
 
-`substitutions` key/value sets in nested `import`s are merged recursively i.e. deeper keys/values taking precedence over those defined by shallower `import`s.
+`substitutions` key/value sets in nested `` s are merged recursively i.e. deeper keys/values taking precedence over those defined by shallower `import` s.
 
 === Constraints
 

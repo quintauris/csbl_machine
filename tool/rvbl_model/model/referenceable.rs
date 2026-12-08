@@ -36,7 +36,7 @@ impl<T: Clone + DeserializeOwned + Resolve + Override + Any> Referenceable<T> {
             .find(|(k, _)| **k == instance.instance_of)
         {
             Some((key, declaration)) => {
-                if let Some(file) = &declaration.file {
+                if let Some(path) = &declaration.import {
                     let mut parameters = match &declaration.substitutions {
                         Some(s) => s.clone(),
                         None => HashMap::new(),
@@ -50,7 +50,7 @@ impl<T: Clone + DeserializeOwned + Resolve + Override + Any> Referenceable<T> {
                     }
 
                     loader::load_model::<T>(
-                        &PathBuf::from(&file),
+                        &PathBuf::from(&path),
                         meta_model_search_path,
                         include_search_path,
                         &parameters,

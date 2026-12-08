@@ -16,7 +16,7 @@ use super::register::Register;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Declaration {
-    pub file: Option<String>,
+    pub import: Option<String>,
     pub description: Option<Description>,
     pub substitutions: Option<HashMap<Identifier, String>>,
     pub vendor: Option<Vendor>,
