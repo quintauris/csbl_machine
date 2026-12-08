@@ -10,7 +10,9 @@ use super::Identifier;
 use super::Vendor;
 use super::addressable::Addressable;
 use super::description::{Described, Description};
+use super::field::Field;
 use super::peripheral::Peripheral;
+use super::register::Register;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Declaration {
@@ -20,8 +22,8 @@ pub struct Declaration {
     pub vendor: Option<Vendor>,
     pub peripheral: Option<Peripheral>,
     pub addressable: Option<Addressable>,
-    pub register: Option<Peripheral>,
-    pub field: Option<Addressable>,
+    pub register: Option<Register>,
+    pub field: Option<Field>,
 }
 
 impl Described for Declaration {

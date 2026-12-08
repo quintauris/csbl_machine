@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // https://www.apache.org/licenses/LICENSE-2.0
 
+use std::any::Any;
 use std::collections::HashSet;
 use std::{collections::HashMap, path::PathBuf};
 
@@ -19,7 +20,7 @@ pub enum Referenceable<T> {
     Inplace(T),
 }
 
-impl<T: Clone + DeserializeOwned + Resolve + Override> Referenceable<T> {
+impl<T: Clone + DeserializeOwned + Resolve + Override + Any> Referenceable<T> {
     fn lookup(
         instance: &Instance,
         declarations: &Option<HashMap<Identifier, Declaration>>,
@@ -27,17 +28,16 @@ impl<T: Clone + DeserializeOwned + Resolve + Override> Referenceable<T> {
         include_search_path: &PathBuf,
         dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<T> {
-        let error_unsupported = Err(loader::Error::ValidationError(format!(
-            "In-line declarations are not yet supported.",
-        )));
+        let error_unreachable = loader::Error::ValidationError(String::new());
+
         match declarations
             .iter()
             .flatten()
             .find(|(k, _)| **k == instance.instance_of)
         {
-            Some((_, import)) => {
-                if let Some(file) = &import.file {
-                    let mut parameters = match &import.substitutions {
+            Some((key, declaration)) => {
+                if let Some(file) = &declaration.file {
+                    let mut parameters = match &declaration.substitutions {
                         Some(s) => s.clone(),
                         None => HashMap::new(),
                     };
@@ -56,12 +56,34 @@ impl<T: Clone + DeserializeOwned + Resolve + Override> Referenceable<T> {
                         &parameters,
                         dependencies,
                     )
+                } else if let Some(definition) = &declaration.peripheral {
+                    let any: &dyn Any = definition;
+                    any.downcast_ref::<T>()
+                        .map(|q| q.clone())
+                        .ok_or(error_unreachable)
+                } else if let Some(definition) = &declaration.addressable {
+                    let any: &dyn Any = definition;
+                    any.downcast_ref::<T>()
+                        .map(|q| q.clone())
+                        .ok_or(error_unreachable)
+                } else if let Some(definition) = &declaration.register {
+                    let any: &dyn Any = definition;
+                    any.downcast_ref::<T>()
+                        .map(|q| q.clone())
+                        .ok_or(error_unreachable)
+                } else if let Some(definition) = &declaration.field {
+                    let any: &dyn Any = definition;
+                    any.downcast_ref::<T>()
+                        .map(|q| q.clone())
+                        .ok_or(error_unreachable)
                 } else {
-                    error_unsupported
+                    Err(loader::Error::ValidationError(format!(
+                        "Empty declaration {key}.",
+                    )))
                 }
             }
             None => Err(loader::Error::ValidationError(format!(
-                "Import \"{}\" not found.",
+                "Declaration \"{}\" not found.",
                 instance.instance_of
             ))),
         }
