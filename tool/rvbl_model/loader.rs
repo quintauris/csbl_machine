@@ -66,7 +66,7 @@ fn test_load() -> Result<()> {
 
     assert_eq!(
         valid,
-        "{\n    \"entry\": [\n        \"there's JSON here\",\n        \"$SUBSTITUTION\"\n    ]\n}\n"
+        "{\n    \"entry\": [\n        \"there's JSON here\",\n        \"${SUBSTITUTION}\"\n    ]\n}\n"
     );
 
     assert!(not_found.is_err());
@@ -169,14 +169,15 @@ fn scan(value: &mut JsonValue, parameters: &HashMap<String, String>) -> Result<(
             let _ = scan(i, parameters);
         }
     } else if let Some(string) = value.as_str() {
-        let pattern = regex_static::static_regex!(r"\$[A-Z][A-Z0-9_]*");
+        let pattern = regex_static::static_regex!(r"\$\{[A-Z][A-Z0-9_]*\}");
         let values: Vec<&str> = pattern.find_iter(string).map(|m| m.as_str()).collect();
 
         if !values.is_empty() {
             let mut updated = String::from(string);
 
             for v in values {
-                let key = v[1..].to_string();
+                let key_len = v.len();
+                let key = v[2..key_len - 1].to_string();
 
                 if parameters.contains_key(&key) {
                     updated = updated.replace(v, &parameters[&key]);
