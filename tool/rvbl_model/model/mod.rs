@@ -34,7 +34,7 @@ pub type Selector = PathBuf;
 pub trait Resolve {
     fn resolve(
         &mut self,
-        _: &PathBuf,
+        _: &Option<PathBuf>,
         _: &PathBuf,
         _: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {
@@ -42,6 +42,7 @@ pub trait Resolve {
     }
 }
 
+#[derive(Default)]
 pub struct VisitCursor<'a> {
     peripheral: Option<(&'a String, &'a peripheral::Peripheral, Vec<i64>)>,
     addressables: Vec<(&'a String, &'a addressable::Addressable, Vec<i64>)>,
@@ -50,7 +51,7 @@ pub struct VisitCursor<'a> {
 }
 
 impl VisitCursor<'_> {
-    fn selector(&self) -> Selector {
+    pub fn selector(&self) -> Selector {
         let mut result = PathBuf::from("/");
 
         if let Some((name, _, indexes)) = &self.peripheral {

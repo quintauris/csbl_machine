@@ -120,6 +120,7 @@ impl Iterator for IndexingIterator<'_> {
 
     fn next(&mut self) -> Option<Self::Item> {
         let mut result: Vec<i64> = Vec::new();
+        let mut done = true;
 
         for (dimension, index) in self
             .indexing
@@ -129,8 +130,9 @@ impl Iterator for IndexingIterator<'_> {
             .rev()
         {
             if *index < dimension.iter_valid_indexes().count() {
-                *index += 1;
                 result.push(dimension.iter_valid_indexes().nth(*index).unwrap());
+                *index += 1;
+                done = false;
                 break;
             } else {
                 result.push(dimension.iter_valid_indexes().next().unwrap());
@@ -138,7 +140,7 @@ impl Iterator for IndexingIterator<'_> {
             }
         }
 
-        if result.is_empty() {
+        if done {
             None
         } else {
             result.reverse();

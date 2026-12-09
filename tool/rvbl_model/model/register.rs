@@ -78,7 +78,7 @@ impl Described for Register {
 impl Resolve for Register {
     fn resolve(
         &mut self,
-        meta_model_search_path: &PathBuf,
+        meta_model_search_path: &Option<PathBuf>,
         include_search_path: &PathBuf,
         dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {

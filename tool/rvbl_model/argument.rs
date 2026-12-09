@@ -7,27 +7,36 @@ use std::{collections::HashMap, path::PathBuf};
 use clap::Parser;
 
 #[derive(Parser)]
-#[command(version, about, long_about = None)]
 pub struct Arguments {
+    #[command(subcommand)]
+    pub commands: Commands,
+
     /// Path to input model
     #[arg(short, long)]
     pub input: PathBuf,
 
-    /// Path to meta model
-    #[arg(short, long)]
-    pub meta_model: PathBuf,
-
-    /// Search path for preprocessor
+    /// Search path for imports
     #[arg(short, long)]
     pub search_path: PathBuf,
 
-    /// Don't generate any code, just output byproduct paths
+    /// Path to meta model, omit to disable validation
     #[arg(short, long)]
-    pub dry_run: bool,
+    pub meta_model: Option<PathBuf>,
 
     /// Model parameter in NAME=VALUE form, can be used multiple times
     #[arg(short, long)]
     pub parameter: Vec<String>,
+}
+
+#[derive(Parser)]
+#[command(version, about, long_about = None)]
+pub enum Commands {
+    /// Output model dependencies
+    Dependencies,
+    /// Output model selector index
+    Selectors,
+    /// Output full model tree
+    Dump,
 }
 
 pub fn parse_parameters(arguments: &Arguments) -> HashMap<String, String> {

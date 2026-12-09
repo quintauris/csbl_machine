@@ -243,7 +243,7 @@ ctr_mach_008:: All names under `overlappings/peripherals` shall reference valid 
 ctr_mach_009:: <<_reset_type>>s keys shall conform to <<_identifier>>
 ctr_mach_010:: `<selector>` in `mappings/reset_values/<selector>` shall conform to <<_selector>>
 ctr_mach_011:: `<reset_type>` in `mappings/reset_values/<selector>/<reset_type>` shall reference a valid <<_reset_type>> key under `reset_types`
-ctr_mach_001:: `name` must conform to <<_identifier>>
+ctr_mach_012:: `name` must conform to <<_identifier>>
 
 == Declaration
 

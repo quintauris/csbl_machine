@@ -69,7 +69,7 @@ impl Described for Machine {
 impl Resolve for Machine {
     fn resolve(
         &mut self,
-        meta_model_search_path: &PathBuf,
+        meta_model_search_path: &Option<PathBuf>,
         include_search_path: &PathBuf,
         dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {
@@ -198,12 +198,7 @@ impl Machine {
 
     #[allow(unused)]
     pub fn lookup_peripheral(&self, selector: &Selector) -> Option<&Peripheral> {
-        let mut cursor = VisitCursor {
-            peripheral: None,
-            addressables: vec![],
-            register: None,
-            field: None,
-        };
+        let mut cursor = VisitCursor::default();
 
         if self.visit_with_cursor(&PeripheralLookupVisitor { selector: selector }, &mut cursor) {
             None
@@ -214,12 +209,7 @@ impl Machine {
 
     #[allow(unused)]
     pub fn lookup_addressable(&self, selector: &Selector) -> Option<&Addressable> {
-        let mut cursor = VisitCursor {
-            peripheral: None,
-            addressables: vec![],
-            register: None,
-            field: None,
-        };
+        let mut cursor = VisitCursor::default();
 
         if self.visit_with_cursor(
             &AddressableLookupVisitor { selector: selector },
@@ -233,12 +223,7 @@ impl Machine {
 
     #[allow(unused)]
     pub fn lookup_register(&self, selector: &Selector) -> Option<&Register> {
-        let mut cursor = VisitCursor {
-            peripheral: None,
-            addressables: vec![],
-            register: None,
-            field: None,
-        };
+        let mut cursor = VisitCursor::default();
 
         if self.visit_with_cursor(&RegisterLookupVisitor { selector: selector }, &mut cursor) {
             None
@@ -249,12 +234,7 @@ impl Machine {
 
     #[allow(unused)]
     pub fn lookup_field(&self, selector: &Selector) -> Option<&Field> {
-        let mut cursor = VisitCursor {
-            peripheral: None,
-            addressables: vec![],
-            register: None,
-            field: None,
-        };
+        let mut cursor = VisitCursor::default();
 
         if self.visit_with_cursor(&FieldLookupVisitor { selector: selector }, &mut cursor) {
             None

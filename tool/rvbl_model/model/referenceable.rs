@@ -24,7 +24,7 @@ impl<T: Clone + DeserializeOwned + Resolve + Override + Any> Referenceable<T> {
     fn lookup(
         instance: &Instance,
         declarations: &Option<HashMap<Identifier, Declaration>>,
-        meta_model_search_path: &PathBuf,
+        meta_model_search_path: &Option<PathBuf>,
         include_search_path: &PathBuf,
         dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<T> {
@@ -92,7 +92,7 @@ impl<T: Clone + DeserializeOwned + Resolve + Override + Any> Referenceable<T> {
     pub fn resolve(
         &mut self,
         declarations: &Option<HashMap<Identifier, Declaration>>,
-        meta_model_search_path: &PathBuf,
+        meta_model_search_path: &Option<PathBuf>,
         include_search_path: &PathBuf,
         dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {

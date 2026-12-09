@@ -209,7 +209,7 @@ fn locate_file(path: &PathBuf, search_path: &PathBuf) -> Result<PathBuf> {
 
 pub fn load_model<T>(
     input: &PathBuf,
-    meta_model_search_path: &PathBuf,
+    meta_model_search_path: &Option<PathBuf>,
     include_search_path: &PathBuf,
     parameters: &HashMap<String, String>,
     dependencies: &mut HashSet<PathBuf>,
@@ -223,11 +223,13 @@ where
 
     preprocess(&mut model, parameters)?;
 
-    let type_name = std::any::type_name::<T>().split("::").last().unwrap();
-    let schema_file_name = format!("{}.schema.json", type_name.to_lowercase());
-    let meta_model_path = meta_model_search_path.join(schema_file_name);
+    if let Some(meta_model_search_path) = meta_model_search_path {
+        let type_name = std::any::type_name::<T>().split("::").last().unwrap();
+        let schema_file_name = format!("{}.schema.json", type_name.to_lowercase());
+        let meta_model_path = meta_model_search_path.join(schema_file_name);
 
-    validate(&model, &meta_model_path)?;
+        validate(&model, &meta_model_path)?;
+    }
 
     match deserialize::<T>(model) {
         Ok(mut result) => {
