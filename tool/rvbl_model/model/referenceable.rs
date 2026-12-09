@@ -131,22 +131,22 @@ impl<T: Clone + DeserializeOwned + Resolve + Override + Any> Referenceable<T> {
     }
 
     #[allow(unused)]
-    pub fn dereference(&self) -> loader::Result<&T> {
+    pub fn dereference(&self) -> &T {
         match self {
-            Referenceable::Reference(reference) => Err(loader::Error::ValidationError(
-                String::from(format!("Broken reference: {}", reference.instance_of)),
-            )),
-            Referenceable::Inplace(value) => Ok(value),
+            Referenceable::Reference(reference) => {
+                panic!("Attempt to dereference unresolved reference.")
+            }
+            Referenceable::Inplace(value) => value,
         }
     }
 
     #[allow(unused)]
-    pub fn dereference_mut(&mut self) -> loader::Result<&mut T> {
+    pub fn dereference_mut(&mut self) -> &mut T {
         match self {
-            Referenceable::Reference(reference) => Err(loader::Error::ValidationError(
-                String::from(format!("Broken reference: {}", reference.instance_of)),
-            )),
-            Referenceable::Inplace(value) => Ok(value),
+            Referenceable::Reference(reference) => {
+                panic!("Attempt to dereference unresolved reference.")
+            }
+            Referenceable::Inplace(value) => value,
         }
     }
 }

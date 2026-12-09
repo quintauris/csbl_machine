@@ -156,15 +156,11 @@ impl Resolve for Addressable {
                         dependencies,
                     )?;
 
-                    if let Ok(register) = reference.dereference_mut() {
-                        register.offset = parameters.offset.clone();
-                        register.indexing = parameters.indexing.clone();
-                        register.resolve(
-                            meta_model_search_path,
-                            include_search_path,
-                            dependencies,
-                        )?;
-                    }
+                    let register = reference.dereference_mut();
+
+                    register.offset = parameters.offset.clone();
+                    register.indexing = parameters.indexing.clone();
+                    register.resolve(meta_model_search_path, include_search_path, dependencies)?;
                 }
                 None => {
                     return Err(loader::Error::ValidationError(format!(
@@ -192,15 +188,15 @@ impl Resolve for Addressable {
                         dependencies,
                     )?;
 
-                    if let Ok(addressable) = reference.dereference_mut() {
-                        addressable.offset = parameters.offset.clone();
-                        addressable.indexing = parameters.indexing.clone();
-                        addressable.resolve(
-                            meta_model_search_path,
-                            include_search_path,
-                            dependencies,
-                        )?;
-                    }
+                    let addressable = reference.dereference_mut();
+
+                    addressable.offset = parameters.offset.clone();
+                    addressable.indexing = parameters.indexing.clone();
+                    addressable.resolve(
+                        meta_model_search_path,
+                        include_search_path,
+                        dependencies,
+                    )?;
                 }
                 None => {
                     return Err(loader::Error::ValidationError(format!(
@@ -224,21 +220,21 @@ impl<'a> super::Visit<'a> for Addressable {
 
         if proceed {
             for (key, reference) in self.children.iter().flatten() {
-                if let Ok(addressable) = reference.dereference() {
-                    if let Some(indexing) = &addressable.indexing {
-                        for indexes in indexing.iter_valid_indexes() {
-                            cursor.addressables.push((key, addressable, indexes));
-                            proceed = addressable.visit_with_cursor(visitor, cursor);
-                            cursor.addressables.pop();
-                            if !proceed {
-                                break;
-                            }
-                        }
-                    } else {
-                        cursor.addressables.push((key, addressable, vec![]));
-                        addressable.visit_with_cursor(visitor, cursor);
+                let addressable = reference.dereference();
+
+                if let Some(indexing) = &addressable.indexing {
+                    for indexes in indexing.iter_valid_indexes() {
+                        cursor.addressables.push((key, addressable, indexes));
+                        proceed = addressable.visit_with_cursor(visitor, cursor);
                         cursor.addressables.pop();
+                        if !proceed {
+                            break;
+                        }
                     }
+                } else {
+                    cursor.addressables.push((key, addressable, vec![]));
+                    addressable.visit_with_cursor(visitor, cursor);
+                    cursor.addressables.pop();
                 }
 
                 if !proceed {
@@ -249,20 +245,21 @@ impl<'a> super::Visit<'a> for Addressable {
 
         if proceed {
             for (key, reference) in self.registers.iter().flatten() {
-                if let Ok(register) = reference.dereference() {
-                    if let Some(indexing) = &register.indexing {
-                        for indexes in indexing.iter_valid_indexes() {
-                            cursor.register = Some((key, register, indexes));
-                            proceed = register.visit_with_cursor(visitor, cursor);
-                            if !proceed {
-                                break;
-                            }
-                        }
-                    } else {
-                        cursor.register = Some((key, register, vec![]));
+                let register = reference.dereference();
+
+                if let Some(indexing) = &register.indexing {
+                    for indexes in indexing.iter_valid_indexes() {
+                        cursor.register = Some((key, register, indexes));
                         proceed = register.visit_with_cursor(visitor, cursor);
+                        if !proceed {
+                            break;
+                        }
                     }
+                } else {
+                    cursor.register = Some((key, register, vec![]));
+                    proceed = register.visit_with_cursor(visitor, cursor);
                 }
+
                 if !proceed {
                     break;
                 }

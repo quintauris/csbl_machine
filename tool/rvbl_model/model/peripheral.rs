@@ -97,15 +97,15 @@ impl Resolve for Peripheral {
                         dependencies,
                     )?;
 
-                    if let Ok(addressable) = reference.dereference_mut() {
-                        addressable.offset = parameters.offset.clone();
-                        addressable.indexing = parameters.indexing.clone();
-                        addressable.resolve(
-                            meta_model_search_path,
-                            include_search_path,
-                            dependencies,
-                        )?;
-                    }
+                    let addressable = reference.dereference_mut();
+
+                    addressable.offset = parameters.offset.clone();
+                    addressable.indexing = parameters.indexing.clone();
+                    addressable.resolve(
+                        meta_model_search_path,
+                        include_search_path,
+                        dependencies,
+                    )?;
                 }
                 None => {
                     return Err(loader::Error::ValidationError(format!(
@@ -147,21 +147,21 @@ impl<'a> super::Visit<'a> for Peripheral {
 
         if proceed {
             for (key, reference) in &self.addressables {
-                if let Ok(addressable) = reference.dereference() {
-                    if let Some(indexing) = &addressable.indexing {
-                        for indexes in indexing.iter_valid_indexes() {
-                            cursor.addressables.push((key, addressable, indexes));
-                            proceed = addressable.visit_with_cursor(visitor, cursor);
-                            cursor.addressables.pop();
-                            if !proceed {
-                                break;
-                            }
-                        }
-                    } else {
-                        cursor.addressables.push((key, addressable, vec![]));
+                let addressable = reference.dereference();
+
+                if let Some(indexing) = &addressable.indexing {
+                    for indexes in indexing.iter_valid_indexes() {
+                        cursor.addressables.push((key, addressable, indexes));
                         proceed = addressable.visit_with_cursor(visitor, cursor);
                         cursor.addressables.pop();
+                        if !proceed {
+                            break;
+                        }
                     }
+                } else {
+                    cursor.addressables.push((key, addressable, vec![]));
+                    proceed = addressable.visit_with_cursor(visitor, cursor);
+                    cursor.addressables.pop();
                 }
 
                 if !proceed {

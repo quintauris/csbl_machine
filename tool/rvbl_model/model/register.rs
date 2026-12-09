@@ -98,10 +98,7 @@ impl Resolve for Register {
                         include_search_path,
                         dependencies,
                     )?;
-
-                    if let Ok(field) = reference.dereference_mut() {
-                        field.position = parameters.position.clone();
-                    }
+                    reference.dereference_mut().position = parameters.position.clone();
                 }
                 None => {
                     return Err(loader::Error::ValidationError(format!(
@@ -163,7 +160,7 @@ impl Register {
             .fields
             .iter()
             .flatten()
-            .filter_map(|(_, r)| r.dereference().ok())
+            .map(|(_, r)| r.dereference())
             .filter_map(|f| f.hw_volatile)
             .collect();
 
@@ -198,12 +195,10 @@ impl<'a> super::Visit<'a> for Register {
 
         if proceed {
             for (key, reference) in self.fields.iter().flatten() {
-                if let Ok(field) = reference.dereference() {
-                    cursor.field = Some((key, field));
-                    proceed = visitor.field(&cursor);
-                    if !proceed {
-                        break;
-                    }
+                cursor.field = Some((key, reference.dereference()));
+                proceed = visitor.field(&cursor);
+                if !proceed {
+                    break;
                 }
             }
         }

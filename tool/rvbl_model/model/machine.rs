@@ -91,15 +91,15 @@ impl Resolve for Machine {
                         dependencies,
                     )?;
 
-                    if let Ok(addressable) = reference.dereference_mut() {
-                        addressable.offset = parameters.offset.clone();
-                        addressable.indexing = parameters.indexing.clone();
-                        addressable.resolve(
-                            meta_model_search_path,
-                            include_search_path,
-                            dependencies,
-                        )?;
-                    }
+                    let addressable = reference.dereference_mut();
+
+                    addressable.offset = parameters.offset.clone();
+                    addressable.indexing = parameters.indexing.clone();
+                    addressable.resolve(
+                        meta_model_search_path,
+                        include_search_path,
+                        dependencies,
+                    )?;
                 }
                 None => {
                     return Err(loader::Error::ValidationError(format!(
@@ -127,16 +127,16 @@ impl Resolve for Machine {
                         dependencies,
                     )?;
 
-                    if let Ok(peripheral) = reference.dereference_mut() {
-                        peripheral.instance = Some(key.clone());
-                        peripheral.base = parameters.base.clone();
-                        peripheral.indexing = parameters.indexing.clone();
-                        peripheral.resolve(
-                            meta_model_search_path,
-                            include_search_path,
-                            dependencies,
-                        )?;
-                    }
+                    let peripheral = reference.dereference_mut();
+
+                    peripheral.instance = Some(key.clone());
+                    peripheral.base = parameters.base.clone();
+                    peripheral.indexing = parameters.indexing.clone();
+                    peripheral.resolve(
+                        meta_model_search_path,
+                        include_search_path,
+                        dependencies,
+                    )?;
                 }
                 None => {
                     return Err(loader::Error::ValidationError(format!(
@@ -254,20 +254,21 @@ impl<'a> super::Visit<'a> for Machine {
 
         if proceed {
             for (key, reference) in &self.peripherals {
-                if let Ok(peripheral) = reference.dereference() {
-                    if let Some(indexing) = &peripheral.indexing {
-                        for indexes in indexing.iter_valid_indexes() {
-                            cursor.peripheral = Some((key, peripheral, indexes));
-                            proceed = peripheral.visit_with_cursor(visitor, cursor);
-                            if !proceed {
-                                break;
-                            }
-                        }
-                    } else {
-                        cursor.peripheral = Some((key, peripheral, vec![]));
+                let peripheral = reference.dereference();
+
+                if let Some(indexing) = &peripheral.indexing {
+                    for indexes in indexing.iter_valid_indexes() {
+                        cursor.peripheral = Some((key, peripheral, indexes));
                         proceed = peripheral.visit_with_cursor(visitor, cursor);
+                        if !proceed {
+                            break;
+                        }
                     }
+                } else {
+                    cursor.peripheral = Some((key, peripheral, vec![]));
+                    proceed = peripheral.visit_with_cursor(visitor, cursor);
                 }
+
                 if !proceed {
                     break;
                 }
@@ -278,21 +279,22 @@ impl<'a> super::Visit<'a> for Machine {
             cursor.peripheral = None;
 
             for (key, reference) in &self.memory_map {
-                if let Ok(addressable) = reference.dereference() {
-                    if let Some(indexing) = &addressable.indexing {
-                        for indexes in indexing.iter_valid_indexes() {
-                            cursor.addressables.push((key, addressable, indexes));
-                            proceed = addressable.visit_with_cursor(visitor, cursor);
-                            if !proceed {
-                                break;
-                            }
-                            cursor.addressables.pop();
-                        }
-                    } else {
-                        cursor.addressables.push((key, addressable, vec![]));
+                let addressable = reference.dereference();
+
+                if let Some(indexing) = &addressable.indexing {
+                    for indexes in indexing.iter_valid_indexes() {
+                        cursor.addressables.push((key, addressable, indexes));
                         proceed = addressable.visit_with_cursor(visitor, cursor);
+                        if !proceed {
+                            break;
+                        }
+                        cursor.addressables.pop();
                     }
+                } else {
+                    cursor.addressables.push((key, addressable, vec![]));
+                    proceed = addressable.visit_with_cursor(visitor, cursor);
                 }
+
                 if !proceed {
                     break;
                 }
