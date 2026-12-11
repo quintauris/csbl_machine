@@ -22,7 +22,10 @@ use super::referenceable::Referenceable;
 use super::reset::ResetAction;
 use super::value::Value;
 use super::{Identifier, Override, Resolve};
-use crate::model::{VisitCursor, instance::InstanceField};
+use crate::{
+    evaluator::parse_expression_option,
+    model::{VisitCursor, instance::InstanceField},
+};
 use crate::{loader, loader::Result};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -182,6 +185,18 @@ impl Register {
                 .clone()
                 .unwrap_or(RegisterAccessPolicy::ReadWrite),
         )
+    }
+
+    #[allow(unused)]
+    pub fn resolve_address(
+        &self,
+        addressable: &Addressable,
+        peripheral: &Peripheral,
+    ) -> loader::Result<i64> {
+        let base = addressable.resolve_offset(peripheral)?;
+        let offset = parse_expression_option(&self.offset)?;
+
+        Ok(base + offset)
     }
 }
 
