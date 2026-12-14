@@ -1012,7 +1012,9 @@ Peripherals are the building blocks of <<_machine>>s, providing the different st
 |array of strings
 |N/A
 |__Mandatory__ if `architecture` defined
-|CPU extensions
+a|List of supported extensions following the architecture's normative nomenclature, such as:
+
+* https://docs.riscv.org/reference/isa/v20260120/unpriv/naming.html[RISC-V]
 
 |`architecture/endianness`
 |string
@@ -1039,6 +1041,7 @@ ctr_perp_007:: <<_parameter>> keys shall conform to <<_identifier>>
 ctr_perp_008:: All names under `overlappings` shall reference valid <<_addressable>> names under `addressables`
 ctr_perp_009:: `architecture/instruction_set` must be one of `RV32I`, `RV32E`, `RV64E`, `RV64I`, `RV128I`
 ctr_perp_010:: `architecture/endianness` must be one of `little`, `big`
+ctr_perp_011:: `architecture/extensions` item values must conform to the architecture's standard extension naming nomenclature
 
 == Parameter
 
