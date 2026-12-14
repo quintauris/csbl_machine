@@ -64,7 +64,7 @@
                 "read_only",
                 "write_only",
                 "read_write",
-                "write_once",
+                "write_only_once",
                 "read_write_once"
             ]
         },

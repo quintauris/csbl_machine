@@ -36,7 +36,7 @@ pub enum RegisterAccessPolicy {
     WriteOnly,
     #[serde(rename = "read_write")]
     ReadWrite,
-    #[serde(rename = "write_once")]
+    #[serde(rename = "write_only_once")]
     WriteOnce,
     #[serde(rename = "read_write_once")]
     ReadWriteOnce,
