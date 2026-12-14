@@ -661,7 +661,8 @@ ctr_addr_016:: <<_register>> keys under `registers` shall conform to <<_identifi
 Registers are data instances within <<_addressable>>s. How individual registers are accessed is determined by the register's `class` attribute:
 
 `memory_mapped`:: register is accessed via common fetch/store instructions on the register's address (parent's computed address + `offset` determines the absolute address)
-`control_status`:: register is accessed via direct RISC-V's CSR read/write instructions (parent's computed address + `offset` determines the CSR index)
+`control_status`:: register is accessed via direct RISC-V's CSR read/write (https://docs.riscv.org/reference/isa/v20260120/unpriv/zicsr.html[Zicsr]) instructions (parent's computed address + `offset` determines the CSR index)
+`control_status_indirect`:: register is accessed via direct RISC-V's CSR indirect (https://docs.riscv.org/reference/isa/v20260120/priv/indirect-csr.html[Smcsrind/Sscsrind]) read/write instructions (parent's computed address + `offset` determines the CSR index)
 
 [cols="2,1,1,1,4"]
 |===
@@ -677,7 +678,7 @@ Registers are data instances within <<_addressable>>s. How individual registers 
 |integer
 |N/A
 |<<_addressable>> `default/register/width`
-|Number of bits in the register
+|Number of bits in the register. Accesses aligned to smaller values result in underfined behavior
 
 |`offset`
 |string
@@ -745,6 +746,8 @@ ctr_regs_006:: All names under `overlappings` shall reference valid <<_field>> n
 ctr_regs_007:: `values` and `fields` shall not be defined together (i.e. both attributes are mutually exclusive)
 ctr_regs_008:: `access_policy` value shall be consistent with enclosing <<_addressable>> `read` and `write` attribute values
 ctr_regs_009:: <<_declaration>> keys shall conform to <<_identifier>>
+ctr_regs_010:: All contained <<_field>>s shall occupy disjunct bitfields within the <<_register>>
+ctr_regs_011:: The sum of all contained <<_field>> `length` s shall be equal or smaller than `width`
 
 == Indexing
 
