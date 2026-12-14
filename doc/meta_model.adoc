@@ -1020,7 +1020,7 @@ a|List of supported extensions following the architecture's normative nomenclatu
 |string
 |No
 |__Mandatory__  if `architecture` defined
-|CPU endianness
+|Architecture endianness (i.e. `little`- or `big`-endian)
 
 |`license`
 |string
