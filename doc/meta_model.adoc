@@ -29,6 +29,10 @@ Binary value:: `^0b[01]+$`
 Hexadecimal value:: `^0x[0-9a-fA-F]+$`
 Decimal value:: `^[\+\-]?[0-9]+(\.[0-9]+)?$`
 
+== Collection
+
+Collections are https://www.json.org/json-en.html[JSON] `object` s where all keys conform to <<_identifier>> and all values conform to a single meta-class (e.g. <<_peripheral>>).
+
 == Evaluated expressions
 
 Attributes marked `Yes` in the `Expression` column are strings that shall be evaluated as numeric expressions by model consumers to produce an integer result (e.g. `4096 * 8` or `4K * 16`).
@@ -152,19 +156,19 @@ Machine is the root meta-class, defining one or more peripherals sharing a globa
 |Maximum atomic transfer size, in bits, of the machine (e.g. 32, 64)
 
 |`declarations`
-|object
+|<<_collection>> of <<_declaration>>s
 |N/A
 |`null`
 |Set of <<_declaration>>s, describing model elements imported from other files
 
 |`memory_map`
-|object
+|<<_collection>> of <<_addressable>>s
 |N/A
 |__Mandatory__
 |Set of <<_addressable>>s (or <<_instance>>s of them) describing the machine's memory map. For readability reasons, <<_addressable>>s under `memory_map` can be defined in-line
 
 |`peripherals`
-|object
+|<<_collection>> of <<_peripheral>>s
 |N/A
 |__Mandatory__
 |Set of <<_peripheral>> <<_instance>>s featured by the machine
@@ -188,7 +192,7 @@ Machine is the root meta-class, defining one or more peripherals sharing a globa
 |Groups of overlapping (i.e. that represent the same hardware resource) <<_peripheral>>s
 
 |`reset_types`
-|object
+|<<_collection>> of <<_reset_type>>s
 |N/A
 |`null`
 |Set of <<_reset_type>>s describing the machine's reset types
@@ -200,7 +204,7 @@ Machine is the root meta-class, defining one or more peripherals sharing a globa
 |Set of machine-level mappings
 
 |`mappings/reset_values`
-|object
+|<<_collection>> of <<_reset_value>>s
 |N/A
 |`null`
 |Set of machine-level <<_reset_value>> mappings
@@ -209,7 +213,7 @@ Machine is the root meta-class, defining one or more peripherals sharing a globa
 |object
 |N/A
 |`null`
-|<<_register>> or <<_field>> selector
+|<<_register>> or <<_field>> <<_selector>>
 
 |`mappings/reset_values/<selector>/<reset_type>`
 |object
@@ -218,7 +222,7 @@ Machine is the root meta-class, defining one or more peripherals sharing a globa
 |<<_reset_type>> to map selected <<_register>>/<<_field>> <<_reset_value>> to
 
 |`parameters`
-|object
+|<<_collection>> of <<_parameter>>s
 |N/A
 |`null`
 |Set of machine-level <<_parameter>>s
@@ -307,25 +311,25 @@ Now `ns16550`, no matter whether it was imported or declared inline, can be used
 |Key/value substitutions to apply to string values in the imported entity
 
 |`peripheral`
-|object
+|object (<<_peripheral>>)
 |N/A
 |`null`
 |In-line peripheral declaration, see <<_peripheral>>
 
 |`addressable`
-|object
+|object (<<_addressable>>)
 |N/A
 |`null`
 |In-line addressable declaration, see <<_addressable>>
 
 |`register`
-|object
+|object (<<_register>>)
 |N/A
 |`null`
 |In-line register declaration, see <<_register>>
 
 |`field`
-|object
+|object (<<_field>>)
 |N/A
 |`null`
 |In-line field declaration, see <<_field>>
@@ -506,13 +510,13 @@ a|Offset of the addressable entity, relative to:
 |Whether the addressable entity is executable
 
 |`declarations`
-|object
+|<<_collection>> of <<_declaration>>s
 |N/A
 |`null`
 |Set of <<_declaration>>s, describing model elements imported from other files
 
 |`registers`
-|object
+|<<_collection>> of <<_register>>s
 |N/A
 |`null`
 |Set of <<_register>>s (or <<_instance>>s of them)
@@ -578,7 +582,7 @@ a|Offset of the addressable entity, relative to:
 |Whether reads and writes to an address region are idempotent
 
 |`indexing`
-|object
+|object (<<_indexing>>)
 |N/A
 |`null`
 |<<_indexing>> characteristics
@@ -620,7 +624,7 @@ a|Offset of the addressable entity, relative to:
 |Default access policy for contained registers (see <<_register>> for details)
 
 |`children`
-|object
+|<<_collection>> of <<_addressable>>s
 |N/A
 |`null`
 |Nested <<_addressable>>s.
@@ -688,19 +692,19 @@ Registers are data instances within <<_addressable>>s. How individual registers 
 |Whether the register is considered __volatile__, i.e. it can be arbitrarily changed by hardware without any explicit software interaction
 
 |`declarations`
-|object
+|<<_collection>> of <<_declaration>>s
 |N/A
 |`null`
 |Set of <<_declaration>>s, describing model elements imported from other files
 
 |`values`
-|object
+|<<_collection>> of <<_value>>s
 |N/A
 |`null`
 |Set of possible <<_value>>s for the register, mutually exclusive with `fields`
 
 |`fields`
-|object
+|<<_collection>> of <<_field>>s
 |N/A
 |`null`
 |Set of <<_field>>s (or <<_instance>>s of them) within the register, mutually exclusive with `values`. Fields names prefixed with `_reserved` (e.g. `_reserved0`, `_reserved_0`) shall be specially considered by model consumers (e.g. don't generate accessor code, preserve value when updating other fields)
@@ -718,13 +722,13 @@ Registers are data instances within <<_addressable>>s. How individual registers 
 |Register access policy, one of `read_only`, `write_only`, `read_write`, `write_only_once` (register can't be read, written only once after reset) or `read_write_once` (register can be read anytime, written only once after reset)
 
 |`on_reset`
-|object
+|object (<<_reset_value>>)
 |N/A
 |`null`
 |Default <<_reset_value>> for the register, if not overriden by <<_machine>> `mappings/reset_values`
 
 |`indexing`
-|object
+|object (<<_indexing>>)
 |N/A
 |`null`
 |<<_indexing>> characteristics
@@ -816,19 +820,19 @@ Fields segment <<_register>>s into atomic data units.
 |Length of the field, in bits
 
 |`values`
-|object
+|<<_collection>> of <<_value>>s
 |N/A
 |`null`
 |Set of possible <<_value>>s for the field
 
 |`read_values`
-|object
+|<<_collection>> of <<_value>>s
 |N/A
 |`null`
 |Set of possible <<_value>>s obtained when reading from the field
 
 |`write_values`
-|object
+|<<_collection>> of <<_value>>s
 |N/A
 |`null`
 |Set of possible <<_value>>s accepted when writing to the field
@@ -868,7 +872,7 @@ a|Key/value map of numeric values (or `any`) accepted by the field (key) and the
 Ignored if enclosing <<_register>> `access_policy` is `read_only`
 
 |`on_reset`
-|object
+|object (<<_reset_value>>)
 |N/A
 |`null`
 |Default <<_reset_value>> for the field, if not overriden by <<_machine>> `mappings/reset_values`
@@ -942,7 +946,7 @@ Peripherals are the building blocks of <<_machine>>s, providing the different st
 |Peripheral instance name, which differentiates it from other instantiations of the same peripheral
 
 |`declarations`
-|object
+|<<_collection>> of <<_declaration>>s
 |N/A
 |`null`
 |Set of <<_declaration>>s, describing model elements imported from other files
@@ -960,7 +964,7 @@ Peripherals are the building blocks of <<_machine>>s, providing the different st
 |Base address of the peripheral
 
 |`addressables`
-|object
+|<<_collection>> of <<_addressable>>s
 |N/A
 |__Mandatory__
 |Set of <<_addressable>>s (or <<_instance>>s of them) featured by the peripheral
@@ -972,13 +976,13 @@ Peripherals are the building blocks of <<_machine>>s, providing the different st
 |Groups of overlapping (i.e. that represent the same hardware resource) <<_addressable>>s
 
 |`parameters`
-|object
+|<<_collection>> of <<_parameter>>s
 |N/A
 |`null`
 |Set of peripheral-level <<_parameter>>s
 
 |`indexing`
-|object
+|object (<<_indexing>>)
 |N/A
 |`null`
 |<<_indexing>> characteristics
