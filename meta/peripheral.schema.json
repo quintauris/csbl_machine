@@ -12,7 +12,7 @@
         "description": {
             "$ref": "description.schema.json"
         },
-        "word_size": {
+        "register_size": {
             "type": "integer",
             "multipleof": 8
         },

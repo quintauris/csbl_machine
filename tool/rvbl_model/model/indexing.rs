@@ -187,7 +187,7 @@ mod tests {
         name: String::new(),
         description: None,
         instance: Some(String::new()),
-        word_size: None,
+        register_size: None,
         base: None,
         declarations: None,
         addressables: HashMap::new(),

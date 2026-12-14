@@ -393,7 +393,7 @@ mod tests {
                 base: None,
                 description: None,
                 instance: None,
-                word_size: None,
+                register_size: None,
                 declarations: None,
                 addressables: HashMap::new(),
                 overlappings: None,

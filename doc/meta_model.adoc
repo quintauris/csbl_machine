@@ -960,11 +960,11 @@ Peripherals are the building blocks of <<_machine>>s, providing the different st
 |`null`
 |Set of <<_declaration>>s, describing model elements imported from other files
 
-|`word_size`
+|`register_size`
 |integer
 |N/A
 |Inherited from enclosing <<_machine>> `word_size`
-|Default word size, in bits, of the peripheral
+|Default register size, in bits, of the peripheral
 
 |`base`
 |string
@@ -1031,7 +1031,7 @@ Peripherals are the building blocks of <<_machine>>s, providing the different st
 
 ctr_perp_001:: `name` must conform to <<_identifier>>
 ctr_perp_002:: `instance` must conform to <<_identifier>>
-ctr_perp_003:: `word_size` must be a multiple of 8
+ctr_perp_003:: `register_size` must be a multiple of 8
 ctr_perp_004:: `base` must evaluate to an unsigned integer number
 ctr_perp_005:: <<_declaration>> keys shall conform to <<_identifier>>
 ctr_perp_006:: <<_addressable>> keys shall conform to <<_identifier>>

@@ -185,7 +185,7 @@ mod tests {
         name: Identifier::new(),
         description: None,
         instance: Some(Identifier::new()),
-        word_size: None,
+        register_size: None,
         base: None,
         declarations: None,
         addressables: HashMap::new(),

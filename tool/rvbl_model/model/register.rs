@@ -153,7 +153,7 @@ impl Register {
                 .default
                 .register
                 .width
-                .unwrap_or(peripheral.word_size.unwrap_or(machine.word_size)),
+                .unwrap_or(peripheral.register_size.unwrap_or(machine.word_size)),
         ) as i64)
     }
 
@@ -242,7 +242,7 @@ mod tests {
             register.resolve_width(&addressable, &peripheral, &machine),
             Ok(128)
         );
-        peripheral.word_size = Some(64);
+        peripheral.register_size = Some(64);
         assert_eq!(
             register.resolve_width(&addressable, &peripheral, &machine),
             Ok(64)

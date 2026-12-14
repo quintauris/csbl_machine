@@ -51,7 +51,7 @@ pub struct Peripheral {
     pub base: Option<String>,
     pub description: Option<Description>,
     pub instance: Option<Identifier>,
-    pub word_size: Option<u32>,
+    pub register_size: Option<u32>,
     pub declarations: Option<HashMap<Identifier, Declaration>>,
     pub addressables: HashMap<Identifier, Referenceable<Addressable>>,
     pub overlappings: Option<Overlappings>,
