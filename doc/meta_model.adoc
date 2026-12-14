@@ -33,7 +33,7 @@ Decimal value:: `^[\+\-]?[0-9]+(\.[0-9]+)?$`
 
 Collections are https://www.json.org/json-en.html[JSON] `object` s where all keys conform to <<_identifier>> and all values conform to a single meta-class (e.g. <<_peripheral>>).
 
-== Evaluated expressions
+== Evaluated expression
 
 Attributes marked `Yes` in the `Expression` column are strings that shall be evaluated as numeric expressions by model consumers to produce an integer result (e.g. `4096 * 8` or `4K * 16`).
 
@@ -69,17 +69,19 @@ Undefined operations such as (modular) division by zero and overflow shall stop 
 
 == Selector
 
-Selectors identify one or more model elements as follows:
+Selectors identify one or more elements under <<_machine>>, using one of the following syntax variants:
 
-* <<_peripheral>> <<_declaration>>(s) under <<_machine>> `declarations`
-* <<_peripheral>> <<_instance>>(s) under <<_machine>>  `peripherals`
+`/[peripherals|memory_map]/<path>/<to>/<element>`:: Matches a single model element
+`r<regex>`:: Matches all model elements whose unique selector conforms to `<regex>`
 
-Using one of the following syntax variants:
+Valid examples are:
 
-`@<peripheral_declaration_name>/<path>/<to>/<element>`:: Matches a single model element under a peripheral declaration
-`#<peripheral_instance_name>/<path>/<to>/<element>`:: Matches a single model element under a peripheral instance
-`r@<regex>`:: Matches all <<_peripheral>> <<_declaration>> model elements whose unique selector conforms to `<regex>`
-`r#<regex>`:: Matches all <<_peripheral>> <<_instance>> model elements whose unique selector conforms to `<regex>`
+```
+/peripherals/uart0
+/peripherals/uart0/addressables/control/register/data
+/memory_map/ram0
+r^/peripherals/\w+/control/register/data$
+```
 
 == Common Attributes
 
@@ -216,7 +218,7 @@ Machine is the root meta-class, defining one or more peripherals sharing a globa
 |<<_register>> or <<_field>> <<_selector>>
 
 |`mappings/reset_values/<selector>/<reset_type>`
-|object
+|<<_reset_value>> object
 |N/A
 |`null`
 |<<_reset_type>> to map selected <<_register>>/<<_field>> <<_reset_value>> to
@@ -1082,9 +1084,38 @@ ctr_parm_003:: once evaluated, `value` must fit into the number of bits declared
 
 == Reset Type
 
-Types of reset applicable to the system (e.g. cold, warm, unexpected, etc.).
+Types of reset applicable to the machine (e.g. cold, warm, unexpected, etc.). <<_reset_type>>s and <<_reset_value>>s can be combined in machine-level mappings to define the value of <<_register>>s and <<_field>>s upon each defined <<_reset_type>>.
 
-Only <<_common_attributes>> and their constraints apply.
+In the following example, value/mask `0x0` / `0x7F` reset value is assigned all registers `data` within addressable `control` of peripherals `uart0` to `uart3` upon `warm` boot, and `0x0` / `0xFF` upon `cold` boot:
+
+```
+{
+  "name": ...
+  "memory_map": { ... },
+  "peripherals": { ... },
+  ...
+  "reset_types": {
+    "warm": { "description": { "content": "Warm reset" } },
+    "cold": { "description": { "content": "Cold reset" } }
+  },
+  "mappings": {
+    "reset_values": {
+      "r^/peripherals/uart[0-3]/addressables/control/registers/data$": {
+        "warm": {
+          "value": "0x0",
+          "mask": "0x7F"
+        },
+        "cold": {
+          "value": "0x0",
+          "mask": "0xFF"
+        },
+      }
+    }
+  }
+}
+```
+
+Only <<_common_attributes>> and their constraints apply to <<_reset_type>>s.
 
 == Reset Value
 
@@ -1109,5 +1140,5 @@ Reset values applicable to a <<_register>> or <<_field>>.
 
 === Constraints
 
-ctr_regs_008:: `value` shall be a valid unsigned integer <<_number>> of no more bits than enclosing element bits (e.g. `width` for <<_register>>, `length` for <<_field>>)
-ctr_regs_009:: `mask` shall be a valid unsigned integer <<_number>> of no more bits than enclosing element bits (e.g. `width` for <<_register>>, `length` for <<_field>>)
+ctr_resv_001:: `value` shall be a valid unsigned integer <<_number>> of no more bits than enclosing element bits (e.g. `width` for <<_register>>, `length` for <<_field>>)
+ctr_resv_002:: `mask` shall be a valid unsigned integer <<_number>> of no more bits than enclosing element bits (e.g. `width` for <<_register>>, `length` for <<_field>>)
