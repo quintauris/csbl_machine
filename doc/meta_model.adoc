@@ -814,7 +814,7 @@ Fields segment <<_register>>s into atomic data units.
 |integer
 |N/A
 |__Mandatory__
-|Offset of the field within its containing register, where `0` is the LSB (Less Significant Bit). Negative values indicate offset from the most significant bit (i.e. `-1` is the MSB). Model consumers shall automatically convert negative to absolute values (e.g. for field access efficient code generation)
+|Zero-based offset of the field within its containing register, relative to its LSB (Less Significant Bit). Negative values indicate one-based offset starting from the most significant bit (i.e. `-1` is the MSB). Model consumers shall automatically convert negative to absolute values (e.g. for field access efficient code generation)
 
 |`length`
 |integer
@@ -826,7 +826,7 @@ Fields segment <<_register>>s into atomic data units.
 |<<_collection>> of <<_value>>s
 |N/A
 |`null`
-|Set of possible <<_value>>s for the field
+|Set of possible <<_value>>s that can be both obtained when reading the field or accepted when writing the field
 
 |`read_values`
 |<<_collection>> of <<_value>>s
@@ -853,24 +853,30 @@ Fields segment <<_register>>s into atomic data units.
 |Whether the field is considered __volatile__, i.e. it can be arbitrarily changed by hardware without any explicit software interaction
 
 |`on_read`
-|array
+|string
 |N/A
-|`[]`
-a|Effect(s) of reading the field, a combination of:
+|`null`
+a|Effect(s) of reading the field, one of:
 
-* `clear`, `set`, `toggle` or `modify`
-* And, optionally, `modify_external`
+* `clear`: all field bits set to zero when read
+* `set`: all field bits set to one when read
+* `toggle`: all field bits toggled when read
+* `modify`: field set to specific value when read
+* `modify_external`: one or more dependent resources other than the current field are immediately affected by a read operation
 
 Ignored if enclosing <<_register>> `access_policy` is `write_only` or `write_only_once`
 
 |`on_write`
 |object
 |N/A
-|`{"any": ["modify"]}`
-a|Key/value map of numeric values (or `any`) accepted by the field (key) and their effects (values), with values being a combination of:
+|`{"any": "modify"}`
+a|Key/value map of numeric values (or `any`) accepted by the field (key) and their effects (values), with values being one of:
 
-* `clear`, `set`, `toggle` or `modify`
-* Optionally, `modify_external`
+* `clear`: all field bits set to zero when written
+* `set`: all field bits set to one when written
+* `toggle`: all field bits toggled when written
+* `modify`: field set to designated value when written
+* `modify_external`: one or more dependent resources other than the current field are immediately affected by a read operation
 
 Ignored if enclosing <<_register>> `access_policy` is `read_only`
 
@@ -898,9 +904,9 @@ Ignored if enclosing <<_register>> `access_policy` is `read_only`
 ctr_fild_001:: `position` must be an integer number in the range `[-w, w - 1]` where `w` is the value of the `width` attribute from the enclosing <<_register>>
 ctr_fild_002:: `length` must be an integer number in the range `[1, w - p]` where `w` is the value of the `width` attribute from the enclosing <<_register>>, and `p` is the normalized position (`position`, or `width + position` when negative)
 ctr_fild_003:: <<_value>> keys under `values`, `read_values` and `write_values` shall conform to <<_identifier>>
-ctr_fild_004:: In `on_read` values `clear`, `set`, `toggle` and `modify` are mutually exclusive
+ctr_fild_004:: `on_read` value shall be one of `clear`, `set`, `toggle`, `modify` or `modify_extenal`
 ctr_fild_005:: `on_write` keys shall either conform to unsigned integer <<_number>> (binary, hexadecimal or decimal) or be `any`
-ctr_fild_006:: In `on_write` values `clear`, `set`, `toggle` and `modify` are mutually exclusive
+ctr_fild_006:: In `on_write` values shall be one of `clear`, `set`, `toggle`, `modify` or `modify_extenal`
 ctr_fild_007:: Each element of `ranges` must be a 2-element array of strings that evaluate to integer numbers
 ctr_fild_008:: If both `values` and `ranges` are defined, values in `values` must all be contained by `ranges`
 ctr_fild_009:: If `hw_volatile` is `true`, then the parent <<_register>> `hw_volatile` attribute shall be also `true`

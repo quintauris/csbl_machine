@@ -51,31 +51,27 @@
             }
         },
         "on_read": {
-            "type": "array",
-            "items": {
-                "enum": [
-                    "clear",
-                    "set",
-                    "toggle",
-                    "modify",
-                    "modify_external"
-                ]
-            }
+            "type": "string",
+            "enum": [
+                "clear",
+                "set",
+                "toggle",
+                "modify",
+                "modify_external"
+            ]
         },
         "on_write": {
             "type": "object",
             "patternProperties": {
                 "^(0b[01]+)|(0x[0-9a-fA-F])|([0-9]+)|(any)$": {
-                    "type": "array",
-                    "items": {
-                        "enum": [
-                            "clear",
-                            "set",
-                            "toggle",
-                            "modify",
-                            "modify_external"
-                        ]
-                    }
+                    "type": "string",
+                    "enum": [
+                        "clear",
+                        "set",
+                        "toggle",
+                        "modify",
+                        "modify_external"
+                    ]
                 }
             },
             "additionalProperties": false

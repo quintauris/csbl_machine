@@ -17,10 +17,12 @@ use super::register::Register;
 use super::reset::ResetAction;
 use super::value::Value;
 use super::{Override, Resolve};
+use crate::evaluator;
 use crate::loader::Result;
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum FieldAction {
+    None,
     #[serde(rename = "clear")]
     Clear,
     #[serde(rename = "set")]
@@ -53,8 +55,8 @@ pub enum FieldWritePolicy {
     Any,
 }
 
-type FieldOnRead = Vec<FieldAction>;
-type FieldOnWrite = HashMap<String, Vec<FieldAction>>;
+type FieldOnRead = FieldAction;
+type FieldOnWrite = HashMap<String, FieldAction>;
 type FieldOnReset = ResetAction;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -146,16 +148,16 @@ impl Field {
     pub fn resolve_on_read(&self) -> FieldOnRead {
         match &self.on_read {
             Some(o) => o.clone(),
-            None => vec![],
+            None => FieldOnRead::None,
         }
     }
 
     #[allow(unused)]
-    pub fn on_write_iter(&self) -> impl Iterator<Item = (Option<usize>, Vec<FieldAction>)> {
+    pub fn on_write_iter(&self) -> impl Iterator<Item = (Option<i64>, FieldAction)> {
         self.on_write
             .iter()
             .flatten()
-            .map(|w| (usize::from_str_radix(w.0, 2).ok(), w.1.clone()))
+            .map(|w| (evaluator::parse_expression(w.0).ok(), w.1.clone()))
     }
 
     #[allow(unused)]
@@ -171,6 +173,8 @@ impl Field {
 
 #[cfg(test)]
 mod tests {
+    use std::assert_eq;
+
     use super::*;
     use crate::model::tests::{ADDRESSABLE, FIELD, MACHINE, PERIPHERAL, REGISTER};
 
@@ -235,19 +239,10 @@ mod tests {
         let mut field = FIELD.clone();
 
         // No explicit on-read behavior: defaults to no actions.
-        assert!(field.resolve_on_read().is_empty());
+        assert_eq!(field.resolve_on_read(), FieldAction::None);
 
-        field.on_read = Some(vec![FieldAction::Clear]);
-        let on_read = field.resolve_on_read();
-        assert_eq!(on_read.len(), 1);
-        assert!(matches!(on_read[0], FieldAction::Clear));
-
-        // Multiple actions are returned as is, preserving their order.
-        field.on_read = Some(vec![FieldAction::Toggle, FieldAction::Modify]);
-        let on_read = field.resolve_on_read();
-        assert_eq!(on_read.len(), 2);
-        assert!(matches!(on_read[0], FieldAction::Toggle));
-        assert!(matches!(on_read[1], FieldAction::Modify));
+        field.on_read = Some(FieldAction::Clear);
+        assert_eq!(field.resolve_on_read(), FieldAction::Clear);
     }
 
     #[test]
@@ -259,28 +254,20 @@ mod tests {
 
         // Keys are binary strings and are decoded into their numeric value.
         field.on_write = Some(HashMap::from([
-            (String::from("1"), vec![FieldAction::Clear]),
-            (String::from("10"), vec![FieldAction::Set]),
-            (
-                String::from("0101"),
-                vec![FieldAction::Toggle, FieldAction::ModifyExternal],
-            ),
-            (String::from("123"), vec![FieldAction::Toggle]),
+            (String::from("0xAB"), FieldAction::Clear),
+            (String::from("0b10"), FieldAction::Set),
+            (String::from("123"), FieldAction::ModifyExternal),
+            (String::from("456"), FieldAction::Toggle),
         ]));
 
-        let mut on_write: Vec<(Option<usize>, Vec<FieldAction>)> = field.on_write_iter().collect();
-        // Keys that are not valid binary strings decode to None, which sorts
-        // before any Some.
-        on_write.sort_by_key(|w| w.0);
+        let mut on_write: Vec<(Option<i64>, FieldAction)> = field.on_write_iter().collect();
+        on_write.sort_by_key(|x| x.0);
 
         assert_eq!(on_write.len(), 4);
-        assert!(matches!(on_write[0], (None, ref a) if matches!(a[..], [FieldAction::Toggle])));
-        assert!(matches!(on_write[1], (Some(1), ref a) if matches!(a[..], [FieldAction::Clear])));
-        assert!(matches!(on_write[2], (Some(2), ref a) if matches!(a[..], [FieldAction::Set])));
-        assert!(matches!(
-            on_write[3],
-            (Some(5), ref a) if matches!(a[..], [FieldAction::Toggle, FieldAction::ModifyExternal])
-        ));
+        assert_eq!(on_write[0], (Some(2), FieldAction::Set));
+        assert_eq!(on_write[1], (Some(123), FieldAction::ModifyExternal));
+        assert_eq!(on_write[2], (Some(0xAB), FieldAction::Clear));
+        assert_eq!(on_write[3], (Some(456), FieldAction::Toggle));
     }
 
     #[test]
