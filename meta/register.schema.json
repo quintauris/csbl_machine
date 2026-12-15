@@ -21,22 +21,11 @@
         "width": {
             "type": "integer"
         },
-        "hw_volatile": {
-            "type": "boolean"
-        },
         "declarations": {
             "type": "object",
             "patternProperties": {
                 "^[a-zA-Z_]\\w*$": {
                     "$ref": "declaration.schema.json"
-                }
-            }
-        },
-        "values": {
-            "type": "object",
-            "patternProperties": {
-                "^[a-zA-Z_]\\w*$": {
-                    "$ref": "value.schema.json"
                 }
             }
         },
@@ -68,14 +57,14 @@
                 "read_write_once"
             ]
         },
-        "on_reset": {
-            "$ref": "reset_value.schema.json"
-        },
         "indexing": {
             "$ref": "indexing.schema.json"
         },
         "vendor": {
             "$ref": "vendor.schema.json"
         }
-    }
+    },
+    "required": [
+        "fields"
+    ]
 }

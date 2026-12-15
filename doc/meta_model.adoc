@@ -688,28 +688,16 @@ Registers are data instances within <<_addressable>>s. How individual registers 
 |__Mandatory__
 |Zero-based offset of the register within the <<_addressable>> that contains it
 
-|`hw_volatile`
-|boolean
-|N/A
-|<<_addressable>> `default/register/hw_volatile`
-|Whether the register is considered __volatile__, i.e. it can be arbitrarily changed by hardware without any explicit software interaction
-
 |`declarations`
 |<<_collection>> of <<_declaration>>s
 |N/A
 |`null`
 |Set of <<_declaration>>s, describing model elements imported from other files
 
-|`values`
-|<<_collection>> of <<_value>>s
-|N/A
-|`null`
-|Set of possible <<_value>>s for the register, mutually exclusive with `fields`
-
 |`fields`
 |<<_collection>> of <<_field>>s
 |N/A
-|`null`
+|__Mandatory__
 |Set of <<_field>>s (or <<_instance>>s of them) within the register, mutually exclusive with `values`. Fields names prefixed with `_reserved` (e.g. `_reserved0`, `_reserved_0`) shall be specially considered by model consumers (e.g. don't generate accessor code, preserve value when updating other fields)
 
 |`overlappings`
@@ -724,12 +712,6 @@ Registers are data instances within <<_addressable>>s. How individual registers 
 |<<_addressable>> `default/register/access_policy`
 |Register access policy, one of `read_only`, `write_only`, `read_write`, `write_only_once` (register can't be read, written only once after reset) or `read_write_once` (register can be read anytime, written only once after reset)
 
-|`on_reset`
-|object (<<_reset_value>>)
-|N/A
-|`null`
-|Default <<_reset_value>> for the register, if not overriden by <<_machine>> `mappings/reset_values`
-
 |`indexing`
 |object (<<_indexing>>)
 |N/A
@@ -739,17 +721,16 @@ Registers are data instances within <<_addressable>>s. How individual registers 
 
 === Constraints
 
-ctr_regs_001:: `class` must be either `control_status` or `memory_mapped`
+ctr_regs_001:: `class` must be either `control_status`, `control_status_indirect` or `memory_mapped`
 ctr_regs_002:: `width` must be a multiple of 8
 ctr_regs_003:: `offset` must evaluate to an unsigned integer number in the range `[0, as - rs]` where `as` is the enclosing <<_addressable>> size, and `rs` is the register size, in bytes (`width / 8`)
-ctr_regs_004:: <<_value>> keys shall conform to <<_identifier>>
-ctr_regs_005:: <<_field>> keys shall conform to <<_identifier>>
-ctr_regs_006:: All names under `overlappings` shall reference valid <<_field>> names under `fields`
-ctr_regs_007:: `values` and `fields` shall not be defined together (i.e. both attributes are mutually exclusive)
-ctr_regs_008:: `access_policy` value shall be consistent with enclosing <<_addressable>> `read` and `write` attribute values
-ctr_regs_009:: <<_declaration>> keys shall conform to <<_identifier>>
-ctr_regs_010:: All contained <<_field>>s shall occupy disjunct bitfields within the <<_register>>
-ctr_regs_011:: The sum of all contained <<_field>> `length` s shall be equal or smaller than `width`
+ctr_regs_004:: <<_field>> keys shall conform to <<_identifier>>
+ctr_regs_005:: All names under `overlappings` shall reference valid <<_field>> names under `fields`
+ctr_regs_006:: `access_policy` value shall be consistent with enclosing <<_addressable>> `read` and `write` attribute values
+ctr_regs_007:: <<_declaration>> keys shall conform to <<_identifier>>
+ctr_regs_008:: `fields` must hold at least one <<_field>>
+ctr_regs_009:: All contained <<_field>>s shall occupy disjunct bitfields within the <<_register>>
+ctr_regs_010:: The sum of all contained <<_field>> `length` s shall be equal or smaller than `width`
 
 == Indexing
 
@@ -851,7 +832,7 @@ Fields segment <<_register>>s into atomic data units.
 |`hw_volatile`
 |boolean
 |N/A
-|Inherited from enclosing <<_register>> `hw_volatile`
+|`false`
 |Whether the field is considered __volatile__, i.e. it can be arbitrarily changed by hardware without any explicit software interaction
 
 |`on_read`

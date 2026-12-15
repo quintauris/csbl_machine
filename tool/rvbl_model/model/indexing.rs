@@ -222,21 +222,18 @@ mod tests {
         children: None,
         license: None,
     };
-    pub(super) static REGISTER: Register = Register {
+    pub(super) static REGISTER: Lazy<Register> = Lazy::new(|| Register {
         description: None,
         class: None,
         offset: None,
         width: None,
-        hw_volatile: None,
         declarations: None,
-        values: None,
-        fields: None,
+        fields: HashMap::new(),
         overlappings: None,
         access_policy: None,
-        on_reset: None,
         indexing: None,
         vendor: None,
-    };
+    });
 
     #[test]
     fn test_indexing_resolve_stride() {

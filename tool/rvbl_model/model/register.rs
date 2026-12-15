@@ -19,8 +19,6 @@ use super::machine::Machine;
 use super::overlappings::Overlappings;
 use super::peripheral::Peripheral;
 use super::referenceable::Referenceable;
-use super::reset::ResetAction;
-use super::value::Value;
 use super::{Identifier, Override, Resolve};
 use crate::{
     evaluator::parse_expression_option,
@@ -50,21 +48,16 @@ pub enum RegisterClass {
     ControlStatus,
 }
 
-type RegisterOnReset = ResetAction;
-
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Register {
     pub description: Option<Description>,
     pub class: Option<RegisterClass>,
     pub offset: Option<String>,
     pub width: Option<u32>,
-    pub hw_volatile: Option<bool>,
     pub declarations: Option<HashMap<Identifier, Declaration>>,
-    pub values: Option<HashMap<Identifier, Value>>,
-    pub fields: Option<HashMap<Identifier, Referenceable<Field>>>,
+    pub fields: HashMap<Identifier, Referenceable<Field>>,
     pub overlappings: Option<Overlappings>,
     pub access_policy: Option<RegisterAccessPolicy>,
-    pub on_reset: Option<RegisterOnReset>,
     pub vendor: Option<Vendor>,
     pub indexing: Option<Indexing>,
 }
@@ -85,7 +78,7 @@ impl Resolve for Register {
         include_search_path: &PathBuf,
         dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {
-        for (key, reference) in &mut self.fields.iter_mut().flatten() {
+        for (key, reference) in &mut self.fields.iter_mut() {
             let reference_field = match reference {
                 Referenceable::Reference(r) => r.field.clone(),
                 Referenceable::Inplace(i) => Some(InstanceField {
@@ -158,24 +151,6 @@ impl Register {
     }
 
     #[allow(unused)]
-    pub fn resolve_volatility(&self, addressable: &Addressable) -> bool {
-        let field_volatilities: Vec<bool> = self
-            .fields
-            .iter()
-            .flatten()
-            .map(|(_, r)| r.dereference())
-            .filter_map(|f| f.hw_volatile)
-            .collect();
-
-        if field_volatilities.is_empty() {
-            self.hw_volatile
-                .unwrap_or(addressable.default.register.hw_volatile.unwrap_or(false))
-        } else {
-            field_volatilities.iter().any(|x| *x)
-        }
-    }
-
-    #[allow(unused)]
     pub fn resolve_access_policy(&self, addressable: &Addressable) -> RegisterAccessPolicy {
         self.access_policy.clone().unwrap_or(
             addressable
@@ -209,7 +184,7 @@ impl<'a> super::Visit<'a> for Register {
         let mut proceed = visitor.register(cursor);
 
         if proceed {
-            for (key, reference) in self.fields.iter().flatten() {
+            for (key, reference) in self.fields.iter() {
                 cursor.field = Some((key, reference.dereference()));
                 proceed = visitor.field(&cursor);
                 if !proceed {
@@ -229,7 +204,7 @@ impl<'a> super::Visit<'a> for Register {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::tests::{ADDRESSABLE, FIELD, MACHINE, PERIPHERAL, REGISTER};
+    use crate::model::tests::{ADDRESSABLE, MACHINE, PERIPHERAL, REGISTER};
 
     #[test]
     fn test_register_resolve_width() {
@@ -277,89 +252,6 @@ mod tests {
             register.resolve_class(&addressable),
             RegisterClass::ControlStatus
         );
-    }
-
-    #[test]
-    fn test_register_resolve_volatility() {
-        let mut addressable = ADDRESSABLE.clone();
-        let mut register = REGISTER.clone();
-
-        // No fields, no explicit volatility, no addressable default:
-        // defaults to non-hw_volatile.
-        addressable.default.register.hw_volatile = None;
-        assert_eq!(register.resolve_volatility(&addressable), false);
-
-        // No fields, no explicit volatility: falls back to the addressable
-        // default.
-        addressable.default.register.hw_volatile = Some(true);
-        assert_eq!(register.resolve_volatility(&addressable), true);
-
-        addressable.default.register.hw_volatile = Some(false);
-        assert_eq!(register.resolve_volatility(&addressable), false);
-
-        // No fields: the register's own volatility overrides the addressable
-        // default.
-        register.hw_volatile = Some(true);
-        assert_eq!(register.resolve_volatility(&addressable), true);
-
-        addressable.default.register.hw_volatile = Some(true);
-        register.hw_volatile = Some(false);
-        assert_eq!(register.resolve_volatility(&addressable), false);
-
-        // Fields present but none set their own volatility: still falls
-        // back to the register's own volatility, then the addressable
-        // default.
-        let mut field_a = FIELD.clone();
-        let mut field_b = FIELD.clone();
-        register.fields = Some(HashMap::from([
-            (
-                Identifier::from("a"),
-                Referenceable::Inplace(field_a.clone()),
-            ),
-            (
-                Identifier::from("b"),
-                Referenceable::Inplace(field_b.clone()),
-            ),
-        ]));
-        assert_eq!(register.resolve_volatility(&addressable), false);
-
-        register.hw_volatile = None;
-        assert_eq!(register.resolve_volatility(&addressable), true);
-
-        // At least one field is explicitly non-hw_volatile, but none is
-        // hw_volatile: register-level volatility and addressable default are
-        // ignored, result is false.
-        field_a.hw_volatile = Some(false);
-        register.hw_volatile = Some(true);
-        register.fields = Some(HashMap::from([
-            (
-                Identifier::from("a"),
-                Referenceable::Inplace(field_a.clone()),
-            ),
-            (
-                Identifier::from("b"),
-                Referenceable::Inplace(field_b.clone()),
-            ),
-        ]));
-        assert_eq!(register.resolve_volatility(&addressable), false);
-
-        // At least one field is explicitly hw_volatile: register is hw_volatile,
-        // regardless of the register's own volatility and addressable
-        // default.
-        field_b.hw_volatile = Some(true);
-        register.hw_volatile = Some(false);
-        addressable.default.register.hw_volatile = Some(false);
-        register.fields = Some(HashMap::from([
-            (
-                Identifier::from("a"),
-                Referenceable::Inplace(field_a.clone()),
-            ),
-            (
-                Identifier::from("b"),
-                Referenceable::Inplace(field_b.clone()),
-            ),
-        ]));
-        assert_eq!(register.resolve_volatility(&addressable), true);
     }
 
     #[test]

@@ -338,10 +338,8 @@ mod tests {
                         class: None,
                         offset: Some(Expression::from("0")),
                         width: None,
-                        hw_volatile: None,
                         declarations: None,
-                        values: None,
-                        fields: Some(HashMap::from([(
+                        fields: HashMap::from([(
                             String::from("field0"),
                             Referenceable::Inplace(Field {
                                 description: None,
@@ -359,10 +357,9 @@ mod tests {
                                 hw_volatile: None,
                                 vendor: None,
                             }),
-                        )])),
+                        )]),
                         overlappings: None,
                         access_policy: None,
-                        on_reset: None,
                         vendor: None,
                         indexing: None,
                     }),

@@ -25,7 +25,7 @@ Addressable "0" *-- "*" Addressable : "children"
 
 Register "0" *-- "*" Declaration : "declarations"
 Register "0" *-- "*" Value : "values"
-Register "0" *-- "*" Field : "fields"
+Register "1" *-- "*" Field : "fields"
 Register "0" *-- "*" Overlapping : "overlappings"
 Register "0" *-- "1" Indexing : "indexing"
 Register "0" *-- "1" ResetValue : "on_reset"
