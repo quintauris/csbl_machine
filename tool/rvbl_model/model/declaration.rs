@@ -13,6 +13,7 @@ use super::description::{Described, Description};
 use super::field::Field;
 use super::peripheral::Peripheral;
 use super::register::Register;
+use super::thread_group::ThreadGroup;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Declaration {
@@ -20,6 +21,7 @@ pub struct Declaration {
     pub description: Option<Description>,
     pub substitutions: Option<HashMap<Identifier, String>>,
     pub vendor: Option<Vendor>,
+    pub thread_group: Option<ThreadGroup>,
     pub peripheral: Option<Peripheral>,
     pub addressable: Option<Addressable>,
     pub register: Option<Register>,

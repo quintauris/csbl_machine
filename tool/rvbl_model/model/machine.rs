@@ -15,44 +15,23 @@ use super::Vendor;
 use super::addressable::Addressable;
 use super::declaration::Declaration;
 use super::description::{Described, Description};
-use super::instance::InstancePeripheral;
 use super::overlappings::Overlappings;
-use super::parameter::Parameter;
 use super::peripheral::Peripheral;
 use super::referenceable::Referenceable;
-use super::reset::{ResetAction, ResetType};
-use crate::model::Selector;
+use crate::loader;
 use crate::model::Visit;
 use crate::model::VisitCursor;
 use crate::model::field::Field;
 use crate::model::register::Register;
-use crate::{loader, model::instance::InstanceAddressable};
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct MachineOverlappings {
-    pub memory_map: Option<Overlappings>,
-    pub peripherals: Option<Overlappings>,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct MachineMappings {
-    pub reset_values: Option<HashMap<Identifier, HashMap<Identifier, ResetAction>>>,
-}
+use crate::model::{Selector, instance::InstanceThreadGroup, thread_group::ThreadGroup};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Machine {
-    pub name: Identifier,
     pub meta_model_version: String,
     pub description: Option<Description>,
-    pub word_size: u32,
-    pub max_transfer_size: Option<u32>,
     pub declarations: Option<HashMap<Identifier, Declaration>>,
-    pub memory_map: HashMap<Identifier, Referenceable<Addressable>>,
-    pub peripherals: HashMap<Identifier, Referenceable<Peripheral>>,
-    pub overlappings: Option<MachineOverlappings>,
-    pub reset_types: Option<HashMap<Identifier, ResetType>>,
-    pub mappings: Option<MachineMappings>,
-    pub parameters: HashMap<Identifier, Parameter>,
+    pub thread_groups: HashMap<Identifier, Referenceable<ThreadGroup>>,
+    pub overlappings: Option<Overlappings>,
     pub vendor: Option<Vendor>,
     pub license: Option<String>,
 }
@@ -73,17 +52,16 @@ impl Resolve for Machine {
         include_search_path: &PathBuf,
         dependencies: &mut HashSet<PathBuf>,
     ) -> loader::Result<()> {
-        for (key, reference) in &mut self.memory_map {
-            let reference_addressable = match reference {
-                Referenceable::Reference(r) => r.addressable.clone(),
-                Referenceable::Inplace(i) => Some(InstanceAddressable {
-                    offset: i.offset.clone(),
-                    indexing: i.indexing.clone(),
+        for (key, reference) in &mut self.thread_groups {
+            let reference_thread_group = match reference {
+                Referenceable::Reference(r) => r.thread_group.clone(),
+                Referenceable::Inplace(i) => Some(InstanceThreadGroup {
+                    thread_count: i.thread_count.clone(),
                 }),
             };
 
-            match reference_addressable {
-                Some(parameters) => {
+            match reference_thread_group {
+                Some(_) => {
                     reference.resolve(
                         &self.declarations,
                         meta_model_search_path,
@@ -91,48 +69,9 @@ impl Resolve for Machine {
                         dependencies,
                     )?;
 
-                    let addressable = reference.dereference_mut();
+                    let thread_group = reference.dereference_mut();
 
-                    addressable.offset = parameters.offset.clone();
-                    addressable.indexing = parameters.indexing.clone();
-                    addressable.resolve(
-                        meta_model_search_path,
-                        include_search_path,
-                        dependencies,
-                    )?;
-                }
-                None => {
-                    return Err(loader::Error::ValidationError(format!(
-                        "Missing reference parameters in addressable instantiation '{key}'."
-                    )));
-                }
-            }
-        }
-
-        for (key, reference) in &mut self.peripherals {
-            let reference_peripheral = match reference {
-                Referenceable::Reference(r) => r.peripheral.clone(),
-                Referenceable::Inplace(i) => Some(InstancePeripheral {
-                    base: i.base.clone(),
-                    indexing: i.indexing.clone(),
-                }),
-            };
-
-            match reference_peripheral {
-                Some(parameters) => {
-                    reference.resolve(
-                        &self.declarations,
-                        meta_model_search_path,
-                        include_search_path,
-                        dependencies,
-                    )?;
-
-                    let peripheral = reference.dereference_mut();
-
-                    peripheral.instance = Some(key.clone());
-                    peripheral.base = parameters.base.clone();
-                    peripheral.indexing = parameters.indexing.clone();
-                    peripheral.resolve(
+                    thread_group.resolve(
                         meta_model_search_path,
                         include_search_path,
                         dependencies,
@@ -147,6 +86,16 @@ impl Resolve for Machine {
         }
 
         Ok(())
+    }
+}
+
+struct ThreadGroupLookupVisitor<'a> {
+    selector: &'a Selector,
+}
+
+impl super::Visitor for ThreadGroupLookupVisitor<'_> {
+    fn thread_group(&self, cursor: &VisitCursor) -> bool {
+        return *self.selector != cursor.selector();
     }
 }
 
@@ -192,8 +141,17 @@ impl super::Visitor for FieldLookupVisitor<'_> {
 
 impl Machine {
     #[allow(unused)]
-    pub fn resolve_max_transfer_size(&self) -> u32 {
-        self.max_transfer_size.unwrap_or(self.word_size)
+    pub fn lookup_thread_group(&self, selector: &Selector) -> Option<&ThreadGroup> {
+        let mut cursor = VisitCursor::default();
+
+        if self.visit_with_cursor(
+            &ThreadGroupLookupVisitor { selector: selector },
+            &mut cursor,
+        ) {
+            None
+        } else {
+            Some(cursor.thread_group.unwrap().1)
+        }
     }
 
     #[allow(unused)]
@@ -252,57 +210,15 @@ impl<'a> super::Visit<'a> for Machine {
     ) -> bool {
         let mut proceed = true;
 
-        if proceed {
-            for (key, reference) in &self.peripherals {
-                let peripheral = reference.dereference();
+        for (key, reference) in &self.thread_groups {
+            let machine = reference.dereference();
 
-                if let Some(indexing) = &peripheral.indexing {
-                    for indexes in indexing.iter_valid_indexes() {
-                        cursor.peripheral = Some((key, peripheral, indexes));
-                        proceed = peripheral.visit_with_cursor(visitor, cursor);
-                        if !proceed {
-                            break;
-                        }
-                    }
-                } else {
-                    cursor.peripheral = Some((key, peripheral, vec![]));
-                    proceed = peripheral.visit_with_cursor(visitor, cursor);
-                }
+            cursor.thread_group = Some((key, machine));
+            proceed = machine.visit_with_cursor(visitor, cursor);
 
-                if !proceed {
-                    break;
-                }
+            if !proceed {
+                break;
             }
-        }
-
-        if proceed {
-            cursor.peripheral = None;
-
-            for (key, reference) in &self.memory_map {
-                let addressable = reference.dereference();
-
-                if let Some(indexing) = &addressable.indexing {
-                    for indexes in indexing.iter_valid_indexes() {
-                        cursor.addressables.push((key, addressable, indexes));
-                        proceed = addressable.visit_with_cursor(visitor, cursor);
-                        if !proceed {
-                            break;
-                        }
-                        cursor.addressables.pop();
-                    }
-                } else {
-                    cursor.addressables.push((key, addressable, vec![]));
-                    proceed = addressable.visit_with_cursor(visitor, cursor);
-                }
-
-                if !proceed {
-                    break;
-                }
-            }
-        }
-
-        if proceed {
-            cursor.addressables.clear();
         }
 
         proceed
@@ -314,123 +230,132 @@ mod tests {
     use super::*;
     use crate::evaluator::Expression;
     use crate::model::addressable::{AddressableDefaults, AddressableRegisterDefaults};
+    use crate::model::thread_group::{
+        ThreadGroupArchitecture, ThreadGroupEndianness, ThreadGroupInstructionSet,
+    };
     use once_cell::sync::Lazy;
-    use std::assert_eq;
+    use std::{assert_eq, vec};
 
-    static MACHINE: Lazy<Machine> = Lazy::new(|| Machine {
-        name: Identifier::new(),
+    static FOO: Lazy<Machine> = Lazy::new(|| Machine {
         meta_model_version: String::new(),
         description: None,
-        word_size: 32,
-        max_transfer_size: None,
         declarations: None,
-        memory_map: HashMap::from([(
-            String::from("mem0"),
-            Referenceable::Inplace(Addressable {
+        thread_groups: HashMap::from([(
+            String::from("cpu0"),
+            Referenceable::Inplace(ThreadGroup {
+                architecture: ThreadGroupArchitecture {
+                    instruction_set: ThreadGroupInstructionSet::RV32I,
+                    extensions: vec![],
+                    endianness: ThreadGroupEndianness::Little,
+                    addressables: HashMap::new(),
+                },
+                thread_count: Some(1),
                 description: None,
-                offset: None,
-                size: Expression::from("1024"),
+                word_size: 32,
+                max_transfer_size: None,
                 declarations: None,
-                registers: Some(HashMap::from([(
-                    String::from("reg0"),
-                    Referenceable::Inplace(Register {
+                memory_map: HashMap::from([(
+                    String::from("mem0"),
+                    Referenceable::Inplace(Addressable {
                         description: None,
-                        class: None,
-                        offset: Some(Expression::from("0")),
-                        width: None,
+                        offset: None,
+                        size: Expression::from("1024"),
                         declarations: None,
-                        fields: HashMap::from([(
-                            String::from("field0"),
-                            Referenceable::Inplace(Field {
+                        registers: Some(HashMap::from([(
+                            String::from("reg0"),
+                            Referenceable::Inplace(Register {
                                 description: None,
-                                position: Some(3),
-                                length: None,
-                                values: None,
-                                read_values: None,
-                                write_values: None,
-                                ranges: None,
-                                on_read: None,
-                                on_write: None,
-                                on_reset: None,
-                                read_policy: None,
-                                write_policy: None,
-                                hw_volatile: None,
+                                class: None,
+                                offset: Some(Expression::from("0")),
+                                width: None,
+                                declarations: None,
+                                fields: HashMap::from([(
+                                    String::from("field0"),
+                                    Referenceable::Inplace(Field {
+                                        description: None,
+                                        position: Some(3),
+                                        length: None,
+                                        values: None,
+                                        read_values: None,
+                                        write_values: None,
+                                        ranges: None,
+                                        on_read: None,
+                                        on_write: None,
+                                        on_reset: None,
+                                        read_policy: None,
+                                        write_policy: None,
+                                        hw_volatile: None,
+                                        vendor: None,
+                                    }),
+                                )]),
+                                overlappings: None,
+                                access_policy: None,
                                 vendor: None,
+                                indexing: None,
                             }),
-                        )]),
+                        )])),
                         overlappings: None,
-                        access_policy: None,
+                        read: None,
+                        write: None,
+                        execute: None,
+                        attributes: None,
                         vendor: None,
                         indexing: None,
+                        default: AddressableDefaults {
+                            register: AddressableRegisterDefaults {
+                                class: crate::model::register::RegisterClass::MemoryMapped,
+                                width: None,
+                                hw_volatile: None,
+                                access_policy: None,
+                            },
+                        },
+                        children: None,
+                        license: None,
                     }),
-                )])),
+                )]),
+                peripherals: HashMap::from([(
+                    String::from("periph0"),
+                    Referenceable::Inplace(Peripheral {
+                        name: String::from("periph"),
+                        base: None,
+                        description: None,
+                        instance: None,
+                        register_size: None,
+                        declarations: None,
+                        addressables: HashMap::new(),
+                        overlappings: None,
+                        parameters: None,
+                        vendor: None,
+                        indexing: None,
+                        license: None,
+                    }),
+                )]),
                 overlappings: None,
-                read: None,
-                write: None,
-                execute: None,
-                attributes: None,
+                reset_types: None,
+                mappings: None,
+                parameters: HashMap::new(),
                 vendor: None,
-                indexing: None,
-                default: AddressableDefaults {
-                    register: AddressableRegisterDefaults {
-                        class: crate::model::register::RegisterClass::MemoryMapped,
-                        width: None,
-                        hw_volatile: None,
-                        access_policy: None,
-                    },
-                },
-                children: None,
-                license: None,
-            }),
-        )]),
-        peripherals: HashMap::from([(
-            String::from("periph0"),
-            Referenceable::Inplace(Peripheral {
-                name: String::from("periph"),
-                base: None,
-                description: None,
-                instance: None,
-                register_size: None,
-                declarations: None,
-                addressables: HashMap::new(),
-                overlappings: None,
-                parameters: None,
-                vendor: None,
-                indexing: None,
-                architecture: None,
                 license: None,
             }),
         )]),
         overlappings: None,
-        reset_types: None,
-        mappings: None,
-        parameters: HashMap::new(),
         vendor: None,
         license: None,
     });
 
     #[test]
-    fn test_machine_resolve_max_transfer_size() {
-        let mut machine = MACHINE.clone();
+    fn test_machine_lookup_thread_group() {
+        let foo = &FOO;
+        let lookup = foo.lookup_thread_group(&Selector::from("/thread_groups/cpu0"));
 
-        // No explicit maximum transfer size: falls back to the word size.
-        assert_eq!(machine.resolve_max_transfer_size(), 32);
-
-        machine.word_size = 64;
-        assert_eq!(machine.resolve_max_transfer_size(), 64);
-
-        // Explicit maximum transfer size overrides the word size, whether
-        // larger or smaller.
-        machine.max_transfer_size = Some(128);
-        assert_eq!(machine.resolve_max_transfer_size(), 128);
-
-        machine.max_transfer_size = Some(8);
-        assert_eq!(machine.resolve_max_transfer_size(), 8);
+        assert!(lookup.is_some());
     }
+
     #[test]
     fn test_machine_lookup_peripheral() {
-        let machine = &MACHINE;
-        let lookup = machine.lookup_peripheral(&Selector::from("/peripherals/periph0"));
+        let foo = &FOO;
+        let lookup =
+            foo.lookup_peripheral(&Selector::from("/thread_groups/cpu0/peripherals/periph0"));
 
         assert!(lookup.is_some());
         assert_eq!(lookup.unwrap().name, String::from("periph"));
@@ -438,16 +363,18 @@ mod tests {
 
     #[test]
     fn test_machine_lookup_addressable() {
-        let machine = &MACHINE;
-        let lookup = machine.lookup_addressable(&Selector::from("/memory_map/mem0"));
+        let foo = &FOO;
+        let lookup = foo.lookup_addressable(&Selector::from("/thread_groups/cpu0/memory_map/mem0"));
 
         assert!(lookup.is_some());
         assert_eq!(lookup.unwrap().size, Expression::from("1024"))
     }
     #[test]
     fn test_machine_lookup_register() {
-        let machine = &MACHINE;
-        let lookup = machine.lookup_register(&Selector::from("/memory_map/mem0/registers/reg0"));
+        let foo = &FOO;
+        let lookup = foo.lookup_register(&Selector::from(
+            "/thread_groups/cpu0/memory_map/mem0/registers/reg0",
+        ));
 
         assert!(lookup.is_some());
         assert_eq!(lookup.unwrap().offset, Some(Expression::from("0")));
@@ -455,9 +382,9 @@ mod tests {
 
     #[test]
     fn test_machine_lookup_field() {
-        let machine = &MACHINE;
-        let lookup = machine.lookup_field(&Selector::from(
-            "/memory_map/mem0/registers/reg0/fields/field0",
+        let foo = &FOO;
+        let lookup = foo.lookup_field(&Selector::from(
+            "/thread_groups/cpu0/memory_map/mem0/registers/reg0/fields/field0",
         ));
 
         assert!(lookup.is_some());

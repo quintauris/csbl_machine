@@ -15,6 +15,7 @@ pub mod peripheral;
 pub mod referenceable;
 pub mod register;
 pub mod reset;
+pub mod thread_group;
 pub mod value;
 
 use indexing::Indexing;
@@ -42,9 +43,17 @@ pub trait Resolve {
     }
 }
 
+pub enum AddressableScope {
+    ThreadGroupArchitecture,
+    ThreadGroupMemoryMap,
+    Peripheral,
+}
+
 #[derive(Default)]
 pub struct VisitCursor<'a> {
+    thread_group: Option<(&'a String, &'a thread_group::ThreadGroup)>,
     peripheral: Option<(&'a String, &'a peripheral::Peripheral, Vec<i64>)>,
+    addressables_scope: Option<AddressableScope>,
     addressables: Vec<(&'a String, &'a addressable::Addressable, Vec<i64>)>,
     register: Option<(&'a String, &'a register::Register, Vec<i64>)>,
     field: Option<(&'a String, &'a field::Field)>,
@@ -53,6 +62,24 @@ pub struct VisitCursor<'a> {
 impl VisitCursor<'_> {
     pub fn selector(&self) -> Selector {
         let mut result = PathBuf::from("/");
+
+        if let Some((name, _)) = &self.thread_group {
+            result.push("thread_groups");
+            result.push(name);
+        }
+
+        if let Some(scope) = &self.addressables_scope {
+            match scope {
+                AddressableScope::ThreadGroupArchitecture => {
+                    result.push("architecture");
+                    result.push("addressables");
+                }
+                AddressableScope::ThreadGroupMemoryMap => {
+                    result.push("memory_map");
+                }
+                _ => (),
+            }
+        }
 
         if let Some((name, _, indexes)) = &self.peripheral {
             result.push("peripherals");
@@ -71,12 +98,9 @@ impl VisitCursor<'_> {
             if !self.addressables.is_empty() {
                 result.push("addressables");
             }
-        } else {
-            result.push("memory_map");
         }
 
         let mut count = self.addressables.len();
-
         for (name, _, indexes) in &self.addressables {
             result.push(name);
 
@@ -122,6 +146,10 @@ impl VisitCursor<'_> {
 }
 
 pub trait Visitor {
+    fn thread_group(&self, _: &VisitCursor) -> bool {
+        true
+    }
+
     fn peripheral(&self, _: &VisitCursor) -> bool {
         true
     }
@@ -150,6 +178,7 @@ pub trait Override {
         offset: &Option<String>,
         indexing: &Option<Indexing>,
         position: &Option<i64>,
+        thread_count: &Option<i64>,
     );
 }
 
@@ -158,16 +187,25 @@ mod tests {
     use once_cell::sync::Lazy;
     use std::collections::HashMap;
 
+    use crate::model::thread_group::{
+        ThreadGroupArchitecture, ThreadGroupEndianness, ThreadGroupInstructionSet,
+    };
+
     use super::Identifier;
     use super::addressable::{Addressable, AddressableDefaults, AddressableRegisterDefaults};
     use super::field::Field;
-    use super::machine::Machine;
     use super::peripheral::Peripheral;
     use super::register::{Register, RegisterAccessPolicy, RegisterClass};
+    use super::thread_group::ThreadGroup;
 
-    pub(super) static MACHINE: Lazy<Machine> = Lazy::new(|| Machine {
-        name: Identifier::new(),
-        meta_model_version: String::new(),
+    pub(super) static MACHINE: Lazy<ThreadGroup> = Lazy::new(|| ThreadGroup {
+        architecture: ThreadGroupArchitecture {
+            instruction_set: ThreadGroupInstructionSet::RV32I,
+            extensions: vec![],
+            endianness: ThreadGroupEndianness::Little,
+            addressables: HashMap::new(),
+        },
+        thread_count: Some(1),
         description: None,
         word_size: 128,
         max_transfer_size: None,
@@ -193,7 +231,6 @@ mod tests {
         parameters: None,
         vendor: None,
         indexing: None,
-        architecture: None,
         license: None,
     });
     pub(super) static ADDRESSABLE: Addressable = Addressable {

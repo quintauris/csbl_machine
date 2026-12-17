@@ -5,12 +5,17 @@
 '/
 @startuml
 Machine "0" *-- "*" Declaration : "declarations"
-Machine "0" *-- "*" Addressable : "memory_map"
-Machine "0" *-- "*" Peripheral : "peripherals"
+Machine "1" *-- "*" "Thread Group" : "thread_groups"
 Machine "0" *-- "*" Overlapping : "overlappings"
-Machine "0" *-- "*" ResetType : "reset_types"
-Machine "0" *-- "*" Parameter : "parameters"
-Machine "0" *-- "*" ResetValue : "mappings/reset_values"
+
+"Thread Group" "0" *-- "*" Addressable : "architecture/addressables"
+"Thread Group" "0" *-- "*" Declaration : "declarations"
+"Thread Group" "0" *-- "*" Addressable : "memory_map"
+"Thread Group" "0" *-- "*" Peripheral : "peripherals"
+"Thread Group" "0" *-- "*" Overlapping : "overlappings"
+"Thread Group" "0" *-- "*" ResetType : "reset_types"
+"Thread Group" "0" *-- "*" Parameter : "parameters"
+"Thread Group" "0" *-- "*" ResetValue : "mappings/reset_values"
 
 Declaration "0" *-- "1" Peripheral : "peripheral"
 Declaration "0" *-- "1" Addressable : "addressable"

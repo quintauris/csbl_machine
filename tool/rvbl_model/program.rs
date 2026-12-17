@@ -26,6 +26,10 @@ impl SelectorsVisitor {
 }
 
 impl Visitor for SelectorsVisitor {
+    fn thread_group(&self, cursor: &model::VisitCursor) -> bool {
+        SelectorsVisitor::dump("Thrg", cursor)
+    }
+
     fn peripheral(&self, cursor: &model::VisitCursor) -> bool {
         SelectorsVisitor::dump("Perp", cursor)
     }

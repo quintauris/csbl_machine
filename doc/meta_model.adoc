@@ -69,23 +69,24 @@ Undefined operations such as (modular) division by zero and overflow shall stop 
 
 == Selector
 
-Selectors identify one or more elements under <<_machine>>, using one of the following syntax variants:
+Selectors identify one or more model elements, using one of the following syntax variants:
 
-`/[peripherals|memory_map]/<path>/<to>/<element>`:: Matches a single model element
+`/<path>/<to>/<element>`:: Matches a single model element (absolute from model <<_machine>> root)
+`<path>/<to>/<element>`:: Matches a single model element (relative from model element where the selector appears)
 `r<regex>`:: Matches all model elements whose unique selector conforms to `<regex>`
 
 Valid examples are:
 
 ```
-/peripherals/uart0
-/peripherals/uart0/addressables/control/register/data
-/memory_map/ram0
-r^/peripherals/\w+/control/register/data$
+/thread_groups/cpu0/peripherals/uart0
+/thread_groups/cpu0/peripherals/uart0/addressables/control/register/data
+/thread_groups/cpu0/memory_map/ram0
+r^/thread_groups/cpu0/peripherals/\w+/control/register/data$
 ```
 
 == Common Attributes
 
-All meta-classes (e.g. <<_machine>>, <<_peripheral>>, etc.) share the following attributes:
+All meta-classes (e.g. <<_machine>>, <<_thread_group>> <<_peripheral>>, etc.) share the following attributes:
 
 [cols="2,1,1,1,4"]
 |===
@@ -133,7 +134,7 @@ ctr_comm_002:: `description/content_type` must be one of `text/plain`, `text/mar
 
 == Machine
 
-Machine is the root meta-class, defining one or more peripherals sharing a global address space, which starts at `0`.
+Machine is the root meta-class, defining one or more <<_thread_group>>s.
 
 [cols="2,1,1,1,4"]
 |===
@@ -145,6 +146,75 @@ Machine is the root meta-class, defining one or more peripherals sharing a globa
 |__Mandatory__
 |Meta-model version the machine model conforms to, following https://semver.org[Semantic Versioning 2.0.0]
 
+|`declarations`
+|<<_collection>> of <<_declaration>>s
+|N/A
+|`null`
+|Set of <<_declaration>>s, describing model elements imported from other files
+
+|`thread_groups`
+|<<_collection>> of <<_thread_groups>>s
+|N/A
+|`null`
+|Set of <<_machine>>s (or <<_machine>> <<_instance>>s) featured by the Foo
+
+|`overlappings`
+|array of array of relative or absolute <<_selector>>s
+|N/A
+|`null`
+|Overlapping <<_peripheral>>s and <<_addressable>>s
+
+|`license`
+|string
+|n/a
+|`<undefined>`
+|Reference to license applicable to the entity and its descendants (custom url or https://spdx.org/licenses/[SPDX identifier])
+|===
+
+ctr_mach_001:: <<_declaration>> keys shall conform to <<_identifier>>
+ctr_mach_002:: <<_thread_group>> keys shall conform to <<_identifier>>
+ctr_mach_003:: All <<_selector>>s under `overlappings` shall reference valid <<_addressable>> or <<_peripheral>> model elements
+
+== Thread Group
+
+Thread Group defines one or more peripherals sharing a global address space, which starts at `0`.
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`architecture`
+|object
+|N/A
+|__Mandatory__
+|Common compute characteristics of the thread group
+
+|`architecture/instruction_set`
+|string
+|No
+|__Mandatory__
+|Architecture instruction set
+
+|`architecture/endianness`
+|string
+|No
+|__Mandatory__
+|Architecture endianness (i.e. `little`- or `big`-endian)
+
+|`architecture/extensions`
+|array of strings
+|N/A
+|__Mandatory__
+a|List of supported extensions following the architecture's normative nomenclature, such as:
+
+* https://docs.riscv.org/reference/isa/v20260120/unpriv/naming.html[RISC-V]
+
+|`architecture/addressables`
+|<<_collection>> of <<_addressable>>s
+|N/A
+|__Mandatory__
+|Set of architecture-specific <<_addressable>>s (or <<_instance>>s of them)
+
 |`word_size`
 |integer
 |N/A
@@ -155,7 +225,13 @@ Machine is the root meta-class, defining one or more peripherals sharing a globa
 |integer
 |N/A
 |Same as `word_size`
-|Maximum atomic transfer size, in bits, of the machine (e.g. 32, 64)
+|Maximum atomic transfer size, in bits, of the thread group (e.g. 32, 64)
+
+|`thread_count`
+|integer
+|N/A
+|__Mandatory__
+|Number of hardware threads
 
 |`declarations`
 |<<_collection>> of <<_declaration>>s
@@ -167,49 +243,37 @@ Machine is the root meta-class, defining one or more peripherals sharing a globa
 |<<_collection>> of <<_addressable>>s
 |N/A
 |__Mandatory__
-|Set of <<_addressable>>s (or <<_instance>>s of them) describing the machine's memory map. For readability reasons, <<_addressable>>s under `memory_map` can be defined in-line
+|Set of <<_addressable>>s (or <<_instance>>s of them) describing the thread group's memory map. For readability reasons, <<_addressable>>s under `memory_map` can be defined in-line
 
 |`peripherals`
 |<<_collection>> of <<_peripheral>>s
 |N/A
 |__Mandatory__
-|Set of <<_peripheral>> <<_instance>>s featured by the machine
+|Set of <<_peripheral>> <<_instance>>s accessible by the thread group
 
 |`overlappings`
-|object
+|array of array of relative <<_selector>>s
 |N/A
 |`null`
 |Overlapping <<_peripheral>>s and <<_addressable>>s
-
-|`overlappings/memory_map`
-|array of array of string
-|N/A
-|`null`
-|Groups of overlapping (i.e. that represent the same hardware resource) <<_addressable>>s under machine's `memory_map`
-
-|`overlappings/peripherals`
-|array of array of string
-|N/A
-|`null`
-|Groups of overlapping (i.e. that represent the same hardware resource) <<_peripheral>>s
 
 |`reset_types`
 |<<_collection>> of <<_reset_type>>s
 |N/A
 |`null`
-|Set of <<_reset_type>>s describing the machine's reset types
+|Set of <<_reset_type>>s describing the thread group's reset types
 
 |`mappings`
 |object
 |N/A
 |`null`
-|Set of machine-level mappings
+|Set of thread group-level mappings
 
 |`mappings/reset_values`
 |<<_collection>> of <<_reset_value>>s
 |N/A
 |`null`
-|Set of machine-level <<_reset_value>> mappings
+|Set of thread group-level <<_reset_value>> mappings
 
 |`mappings/reset_values/<selector>`
 |object
@@ -227,40 +291,43 @@ Machine is the root meta-class, defining one or more peripherals sharing a globa
 |<<_collection>> of <<_parameter>>s
 |N/A
 |`null`
-|Set of machine-level <<_parameter>>s
+|Set of thread group-level <<_parameter>>s
 
 |`license`
 |string
-|N/A
+|n/a
 |`<undefined>`
-|Reference to license applicable to the entity and its descendants (custom URL or https://spdx.org/licenses/[SPDX identifier])
+|Reference to license applicable to the entity and its descendants (custom url or https://spdx.org/licenses/[SPDX identifier])
 |===
 
 === Constraints
 
-ctr_mach_001:: `word_size` must be a multiple of 8
-ctr_mach_002:: `max_transfer_size` must be a multiple of 8
-ctr_mach_003:: <<_declaration>> keys shall conform to <<_identifier>>
-ctr_mach_004:: <<_addressable>> keys under `memory_map` shall conform to <<_identifier>>
-ctr_mach_005:: <<_peripheral>> keys shall conform to <<_identifier>>
-ctr_mach_006:: <<_parameter>> keys shall conform to <<_identifier>>
-ctr_mach_007:: All names under `overlappings/memory_map` shall reference valid <<_addressable>> names under `memory_map`
-ctr_mach_008:: All names under `overlappings/peripherals` shall reference valid <<_peripheral>> instance names under `peripherals`
-ctr_mach_009:: <<_reset_type>>s keys shall conform to <<_identifier>>
-ctr_mach_010:: `<selector>` in `mappings/reset_values/<selector>` shall conform to <<_selector>>
-ctr_mach_011:: `<reset_type>` in `mappings/reset_values/<selector>/<reset_type>` shall reference a valid <<_reset_type>> key under `reset_types`
-ctr_mach_012:: `name` must conform to <<_identifier>>
+ctr_thre_001:: `word_size` must be a multiple of 8
+ctr_thre_002:: `max_transfer_size` must be a multiple of 8
+ctr_thre_003:: <<_declaration>> keys shall conform to <<_identifier>>
+ctr_thre_004:: <<_addressable>> keys under `memory_map` shall conform to <<_identifier>>
+ctr_thre_005:: <<_peripheral>> keys shall conform to <<_identifier>>
+ctr_thre_006:: <<_parameter>> keys shall conform to <<_identifier>>
+ctr_thre_007:: All <<_selector>>s under `overlappings` shall reference valid <<_addressable>>s or <<_peripheral>>s contained in the <<_thread_group>>
+ctr_thre_008:: <<_reset_type>>s keys shall conform to <<_identifier>>
+ctr_thre_009:: `<selector>` in `mappings/reset_values/<selector>` shall conform to <<_selector>>
+ctr_thre_010:: `<reset_type>` in `mappings/reset_values/<selector>/<reset_type>` shall reference a valid <<_reset_type>> key under `reset_types`
+ctr_thre_011:: `architecture/instruction_set` must be one of `RV32I`, `RV32E`, `RV64E`, `RV64I`, `RV128I`
+ctr_thre_012:: `architecture/endianness` must be one of `little`, `big`
+ctr_thre_013:: `architecture/extensions` item values must conform to the architecture's standard extension naming nomenclature
+ctr_thre_014:: `thread_count` must be equal or higher than one
 
 == Declaration
 
 It is possible to declare, either inline or `import` ing them, model elements in the following contexts:
 
-* <<_machine>>: <<_peripheral>>s and <<_addressable>>s
+* <<_machine>>: <<_thread_group>>s
+* <<_thread_group>>: <<_peripheral>>s and <<_addressable>>s
 * <<_peripheral>>: <<_addressable>>s
 * <<_addressable>>: <<_addressable>>s and <<_register>>s
 * <<_register>>: <<_field>>s
 
-under a user-defined name. For example, the following code brings the model entity defined in `riscv/model/ns16550/model.json` to the current <<_machine>> context, under the name `ns16550`:
+under a user-defined name. For example, the following code brings the model entity defined in `riscv/model/ns16550/model.json` to the current <<_thread_group>> context, under the name `ns16550`:
 
 ----
   "declarations": {
@@ -312,6 +379,12 @@ Now `ns16550`, no matter whether it was imported or declared inline, can be used
 |`null`
 |Key/value substitutions to apply to string values in the imported entity
 
+|`thread_group`
+|object (<<_thread_group>>)
+|N/A
+|`null`
+|In-line thread group declaration, see <<_thread_group>>
+
 |`peripheral`
 |object (<<_peripheral>>)
 |N/A
@@ -356,10 +429,11 @@ will replace every occurrence `${FOO}` in `riscv/model/ns16550/model.json` strin
 
 ctr_decl_001:: Keys within `substitutions` must conform to <<_identifier>>
 ctr_decl_002:: Exactly one of `import`, `peripheral`, `addressable`, `register` and `field` shall be present
-ctr_decl_003:: `peripheral` can only appear in the context of <<_machine>>
-ctr_decl_004:: `addressable` can only appear in the context of <<_machine>>, <<_peripheral>> and <<_addressable>>
-ctr_decl_005:: `register` can only appear in the context of <<_addressable>>
-ctr_decl_006:: `field` can only appear in the context of <<_register>>
+ctr_decl_003:: `thread_group` can only appear in the context of <<_machine>>
+ctr_decl_004:: `peripheral` can only appear in the context of <<_thread_group>>
+ctr_decl_005:: `addressable` can only appear in the context of <<_thread_group>>, <<_peripheral>> and <<_addressable>>
+ctr_decl_006:: `register` can only appear in the context of <<_addressable>>
+ctr_decl_007:: `field` can only appear in the context of <<_register>>
 
 == Instance
 
@@ -391,6 +465,18 @@ In the above example, peripheral is instantiated as `uart0` with base address `0
 |N/A
 |`null`
 |Key/value substitutions to apply to string values in the instantiated entity. These keys/values are merged (i.e. new keys/values are added, values for existing keys are replaced) with those from the <<_declaration>> referenced by `instance_of`. See <<_declaration>>s for more details on `substitutions`.
+
+|`thread_group`
+|object
+|N/A
+|`null`
+|Thread group-specific parameters to override
+
+|`thread_group/thread_count`
+|string
+|Yes
+|Instanced thread group `thread_count` value
+|Override value for thread group thread count
 
 |`peripheral`
 |object
@@ -462,16 +548,17 @@ In the above example, peripheral is instantiated as `uart0` with base address `0
 
 === Constraints
 
-ctr_inst_001:: `instance_of` must be a <<_declaration>> key in the context of the instance (<<_machine>>, <<_peripheral>>, <<_addressable>> or <<_register>>)
+ctr_inst_001:: `instance_of` must be a <<_declaration>> key in the context of the instance (<<_thread_group>>, <<_peripheral>>, <<_addressable>> or <<_register>>)
 ctr_inst_002:: Keys within `substitutions` must conform to <<_identifier>>
-ctr_inst_003:: `peripheral/base` must evaluate to an unsigned integer number
-ctr_inst_004:: `addressable/offset` must evaluate to an unsigned integer number
-ctr_inst_005:: `register/offset` must evaluate to an unsigned integer number
-ctr_inst_006:: `field/position` must evaluate to a signed integer number
+ctr_inst_003:: `thread_group/thread_count` must evaluate to an unsigned integer number higher than zero
+ctr_inst_004:: `peripheral/base` must evaluate to an unsigned integer number
+ctr_inst_005:: `addressable/offset` must evaluate to an unsigned integer number
+ctr_inst_006:: `register/offset` must evaluate to an unsigned integer number
+ctr_inst_007:: `field/position` must evaluate to a signed integer number
 
 == Addressable
 
-Addressables constitute (possibly overlapping) segments of the global <<_machine>>'s address space.
+Addressables constitute (possibly overlapping) segments of the global <<_thread_group>>'s address space.
 
 [cols="2,1,1,1,4"]
 |===
@@ -485,7 +572,7 @@ a|Offset of the addressable entity, relative to:
 
 * When enclosed by another <<_addressable>>, parent's absolute address
 * When enclosed by a <<_peripheral>>, its `base` address
-* When enclosed by a <<_machine>>, `0`
+* When enclosed by a <<_thread_group>>, `0`
 
 |`size`
 |string
@@ -524,10 +611,10 @@ a|Offset of the addressable entity, relative to:
 |Set of <<_register>>s (or <<_instance>>s of them)
 
 |`overlappings`
-|array of array of string
+|array of array of relative <<_selector>>s
 |N/A
 |`null`
-|Groups of overlapping (i.e. that represent the same hardware resource) <<_register>>s
+|Groups of overlapping (i.e. that represent the same hardware resource) <<_register>>s or <<_addressable>>s
 
 |`attributes`
 |object
@@ -610,7 +697,7 @@ a|Offset of the addressable entity, relative to:
 |`default/register/width`
 |integer
 |No
-|Inherited from enclosing <<_peripheral>> or <<_machine>> `word_size`
+|Inherited from enclosing <<_peripheral>> or <<_thread_group>> `word_size`
 |Default width for contained registers (see <<_register>> for details)
 
 |`default/register/hw_volatile`
@@ -643,7 +730,7 @@ a|Offset of the addressable entity, relative to:
 ctr_addr_001:: `offset` must evaluate to an unsigned integer number
 ctr_addr_002:: `size` must evaluate to an unsigned integer number
 ctr_addr_003:: <<_register>> keys shall conform to <<_identifier>>
-ctr_addr_004:: All names under `overlappings` shall reference <<_register>> keys under `registers`
+ctr_addr_004:: All <<_selector>>s under `overlappings` shall reference valid <<_addressable>> or <<_register>> model elements
 ctr_addr_005:: `attributes/atomicity/amo_support` must be one of `none`, `swap`, `logical` or `arithmetic`
 ctr_addr_006:: `attributes/atomicity/reservability` must be one of `none`, `non_eventual` or `eventual`
 ctr_addr_007:: `default/register/class` values must be one of those supported by <<_register>>'s `class` attribute
@@ -656,7 +743,6 @@ ctr_addr_013:: `default/register/access_policy` value shall be consistent with `
 ctr_addr_014:: <<_addressable>> keys under `children` shall conform to <<_identifier>>
 ctr_addr_015:: <<_declaration>> keys under `declarations` shall conform to <<_identifier>>
 ctr_addr_016:: <<_register>> keys under `registers` shall conform to <<_identifier>>
-
 
 == Register
 
@@ -701,7 +787,7 @@ Registers are data instances within <<_addressable>>s. How individual registers 
 |Set of <<_field>>s (or <<_instance>>s of them) within the register, mutually exclusive with `values`. Fields names prefixed with `_reserved` (e.g. `_reserved0`, `_reserved_0`) shall be specially considered by model consumers (e.g. don't generate accessor code, preserve value when updating other fields)
 
 |`overlappings`
-|array of array of string
+|array of array of relative <<_selector>>s
 |N/A
 |`null`
 |Groups of overlapping (i.e. that represent the same hardware resource) <<_field>>s
@@ -726,6 +812,7 @@ ctr_regs_002:: `width` must be a multiple of 8
 ctr_regs_003:: `offset` must evaluate to an unsigned integer number in the range `[0, as - rs]` where `as` is the enclosing <<_addressable>> size, and `rs` is the register size, in bytes (`width / 8`)
 ctr_regs_004:: <<_field>> keys shall conform to <<_identifier>>
 ctr_regs_005:: All names under `overlappings` shall reference valid <<_field>> names under `fields`
+ctr_regs_005:: All <<_selector>>s under `overlappings` shall reference valid <<_field>> model elements
 ctr_regs_006:: `access_policy` value shall be consistent with enclosing <<_addressable>> `read` and `write` attribute values
 ctr_regs_007:: <<_declaration>> keys shall conform to <<_identifier>>
 ctr_regs_008:: `fields` must hold at least one <<_field>>
@@ -867,7 +954,7 @@ Ignored if enclosing <<_register>> `access_policy` is `read_only`
 |object (<<_reset_value>>)
 |N/A
 |`null`
-|Default <<_reset_value>> for the field, if not overriden by <<_machine>> `mappings/reset_values`
+|Default <<_reset_value>> for the field, if not overriden by <<_thread_group>> `mappings/reset_values`
 
 |`write_policy`
 |string
@@ -919,7 +1006,7 @@ ctr_valu_003:: If enclosed by a <<_field>>, value must fit in <<_field>>'s `leng
 
 == Peripheral
 
-Peripherals are the building blocks of <<_machine>>s, providing the different structural components that build its functionality up.
+Peripherals are the building blocks of <<_thread_group>>s, providing the different structural components that build its functionality up.
 
 [cols="2,1,1,1,4"]
 |===
@@ -934,7 +1021,7 @@ Peripherals are the building blocks of <<_machine>>s, providing the different st
 |`instance`
 |string
 |No
-|Defined by the <<_instance>> key under <<_machine>>`/peripherals`
+|Defined by the <<_instance>> key under <<_thread_group>> `/peripherals`
 |Peripheral instance name, which differentiates it from other instantiations of the same peripheral
 
 |`declarations`
@@ -946,13 +1033,13 @@ Peripherals are the building blocks of <<_machine>>s, providing the different st
 |`register_size`
 |integer
 |N/A
-|Inherited from enclosing <<_machine>> `word_size`
+|Inherited from enclosing <<_thread_group>> `word_size`
 |Default register size, in bits, of the peripheral
 
 |`base`
 |string
 |Yes
-|Must be defined when instantiating under <<_machine>>`/peripherals`
+|Must be defined when instantiating under <<_thread_group>>`/peripherals`
 |Base address of the peripheral
 
 |`addressables`
@@ -979,32 +1066,6 @@ Peripherals are the building blocks of <<_machine>>s, providing the different st
 |`null`
 |<<_indexing>> characteristics
 
-|`architecture`
-|object
-|N/A
-|`null`
-|CPU architecture attributes, if applicable
-
-|`architecture/instruction_set`
-|string
-|No
-|__Mandatory__ if `architecture` defined
-|CPU instruction set
-
-|`architecture/extensions`
-|array of strings
-|N/A
-|__Mandatory__ if `architecture` defined
-a|List of supported extensions following the architecture's normative nomenclature, such as:
-
-* https://docs.riscv.org/reference/isa/v20260120/unpriv/naming.html[RISC-V]
-
-|`architecture/endianness`
-|string
-|No
-|__Mandatory__  if `architecture` defined
-|Architecture endianness (i.e. `little`- or `big`-endian)
-
 |`license`
 |string
 |N/A
@@ -1022,13 +1083,10 @@ ctr_perp_005:: <<_declaration>> keys shall conform to <<_identifier>>
 ctr_perp_006:: <<_addressable>> keys shall conform to <<_identifier>>
 ctr_perp_007:: <<_parameter>> keys shall conform to <<_identifier>>
 ctr_perp_008:: All names under `overlappings` shall reference valid <<_addressable>> names under `addressables`
-ctr_perp_009:: `architecture/instruction_set` must be one of `RV32I`, `RV32E`, `RV64E`, `RV64I`, `RV128I`
-ctr_perp_010:: `architecture/endianness` must be one of `little`, `big`
-ctr_perp_011:: `architecture/extensions` item values must conform to the architecture's standard extension naming nomenclature
 
 == Parameter
 
-Parameters attach custom data to code and other artifacts generated after <<_machine>> and <<_peripheral>> model elements.
+Parameters attach custom data to code and other artifacts generated after <<_thread_group>> and <<_peripheral>> model elements.
 
 [cols="2,1,1,1,4"]
 |===
@@ -1065,7 +1123,7 @@ ctr_parm_003:: once evaluated, `value` must fit into the number of bits declared
 
 == Reset Type
 
-Types of reset applicable to the machine (e.g. cold, warm, unexpected, etc.). <<_reset_type>>s and <<_reset_value>>s can be combined in machine-level mappings to define the value of <<_register>>s and <<_field>>s upon each defined <<_reset_type>>.
+Types of reset applicable to the thread group (e.g. cold, warm, unexpected, etc.). <<_reset_type>>s and <<_reset_value>>s can be combined in thread group-level mappings to define the value of <<_register>>s and <<_field>>s upon each defined <<_reset_type>>.
 
 In the following example, value/mask `0x0` / `0x7F` reset value is assigned all registers `data` within addressable `control` of peripherals `uart0` to `uart3` upon `warm` boot, and `0x0` / `0xFF` upon `cold` boot:
 
@@ -1081,7 +1139,7 @@ In the following example, value/mask `0x0` / `0x7F` reset value is assigned all 
   },
   "mappings": {
     "reset_values": {
-      "r^/peripherals/uart[0-3]/addressables/control/registers/data$": {
+      "r^peripherals/uart[0-3]/addressables/control/registers/data$": {
         "warm": {
           "value": "0x0",
           "mask": "0x7F"

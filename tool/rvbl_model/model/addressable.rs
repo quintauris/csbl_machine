@@ -120,6 +120,7 @@ impl Override for Addressable {
         offset: &Option<String>,
         indexing: &Option<Indexing>,
         _: &Option<i64>,
+        _: &Option<i64>,
     ) {
         if let Some(o) = offset {
             self.offset = Some(o.clone());
@@ -226,14 +227,17 @@ impl<'a> super::Visit<'a> for Addressable {
                     for indexes in indexing.iter_valid_indexes() {
                         cursor.addressables.push((key, addressable, indexes));
                         proceed = addressable.visit_with_cursor(visitor, cursor);
-                        cursor.addressables.pop();
                         if !proceed {
                             break;
                         }
+                        cursor.addressables.pop();
                     }
                 } else {
                     cursor.addressables.push((key, addressable, vec![]));
                     addressable.visit_with_cursor(visitor, cursor);
+                    if !proceed {
+                        break;
+                    }
                     cursor.addressables.pop();
                 }
 

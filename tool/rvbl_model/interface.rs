@@ -8,6 +8,6 @@ use crate::model;
 
 #[allow(unused)]
 pub trait Generator {
-    fn generate(&self, machine: &model::machine::Machine) -> Result<()>;
-    fn byproducts(&self, machine: &model::machine::Machine) -> Vec<PathBuf>;
+    fn generate(&self, machine: (&String, &model::thread_group::ThreadGroup)) -> Result<()>;
+    fn byproducts(&self, machine: (&String, &model::thread_group::ThreadGroup)) -> Vec<PathBuf>;
 }

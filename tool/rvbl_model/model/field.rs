@@ -11,10 +11,10 @@ use super::Vendor;
 use super::addressable::Addressable;
 use super::description::{Described, Description};
 use super::indexing::Indexing;
-use super::machine::Machine;
 use super::peripheral::Peripheral;
 use super::register::Register;
 use super::reset::ResetAction;
+use super::thread_group::ThreadGroup;
 use super::value::Value;
 use super::{Override, Resolve};
 use crate::evaluator;
@@ -95,6 +95,7 @@ impl Override for Field {
         _: &Option<String>,
         _: &Option<Indexing>,
         position: &Option<i64>,
+        _: &Option<i64>,
     ) {
         if let Some(p) = position {
             self.position = Some(*p);
@@ -109,12 +110,12 @@ impl Field {
         register: &Register,
         addressable: &Addressable,
         peripheral: &Peripheral,
-        machine: &Machine,
+        thread_group: &ThreadGroup,
     ) -> Result<i64> {
         match self.position {
             Some(p) => {
                 if p < 0 {
-                    let w = register.resolve_width(&addressable, &peripheral, &machine)?;
+                    let w = register.resolve_width(&addressable, &peripheral, &thread_group)?;
 
                     Ok(w + (p as i64))
                 } else {
@@ -131,7 +132,7 @@ impl Field {
         register: &Register,
         addressable: &Addressable,
         peripheral: &Peripheral,
-        machine: &Machine,
+        machine: &ThreadGroup,
     ) -> Result<i64> {
         let width = register.resolve_width(&addressable, &peripheral, &machine)?;
         let position = self.resolve_position(register, &addressable, &peripheral, &machine)?;

@@ -22,29 +22,6 @@ use super::{Override, Resolve};
 use crate::model::VisitCursor;
 use crate::{loader, model::instance::InstanceAddressable};
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub enum PeripheralEndianness {
-    #[serde(rename = "little")]
-    Little,
-    #[serde(rename = "big")]
-    Big,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub enum PeripheralArchitectureInstructionSet {
-    RV32I,
-    RV32E,
-    RV64E,
-    RV64I,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct PeripheralArchitecture {
-    pub instruction_set: PeripheralArchitectureInstructionSet,
-    pub extensions: Vec<Identifier>,
-    pub endianness: PeripheralEndianness,
-}
-
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Peripheral {
     pub name: Identifier,
@@ -59,7 +36,6 @@ pub struct Peripheral {
     pub vendor: Option<Vendor>,
     #[serde(skip)]
     pub indexing: Option<Indexing>,
-    pub architecture: Option<PeripheralArchitecture>,
     pub license: Option<String>,
 }
 
@@ -126,6 +102,7 @@ impl Override for Peripheral {
         _: &Option<String>,
         indexing: &Option<Indexing>,
         _: &Option<i64>,
+        _: &Option<i64>,
     ) {
         if let Some(b) = base {
             self.base = Some(b.clone());
@@ -146,6 +123,8 @@ impl<'a> super::Visit<'a> for Peripheral {
         let mut proceed = visitor.peripheral(cursor);
 
         if proceed {
+            cursor.addressables_scope = Some(super::AddressableScope::Peripheral);
+
             for (key, reference) in &self.addressables {
                 let addressable = reference.dereference();
 
@@ -153,14 +132,17 @@ impl<'a> super::Visit<'a> for Peripheral {
                     for indexes in indexing.iter_valid_indexes() {
                         cursor.addressables.push((key, addressable, indexes));
                         proceed = addressable.visit_with_cursor(visitor, cursor);
-                        cursor.addressables.pop();
                         if !proceed {
                             break;
                         }
+                        cursor.addressables.pop();
                     }
                 } else {
                     cursor.addressables.push((key, addressable, vec![]));
                     proceed = addressable.visit_with_cursor(visitor, cursor);
+                    if !proceed {
+                        break;
+                    }
                     cursor.addressables.pop();
                 }
 

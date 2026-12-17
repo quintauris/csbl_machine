@@ -12,6 +12,9 @@
         "description": {
             "$ref": "description.schema.json"
         },
+        "thread_group": {
+            "type": "object"
+        },
         "peripheral": {
             "type": "object",
             "properties": {

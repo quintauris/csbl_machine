@@ -1,0 +1,157 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "machine.schema.json",
+    "$comment": "Copyright 2026 Quintauris GmbH. Licensed under the Apache License, Version 2.0 (the \"License\", https://www.apache.org/licenses/LICENSE-2.0)",
+    "description": "Machine schema for RISC-V",
+    "title": "Machine",
+    "type": "object",
+    "properties": {
+        "architecture": {
+            "type": "object",
+            "properties": {
+                "instruction_set": {
+                    "type": "string",
+                    "enum": [
+                        "RV32I",
+                        "RV32E",
+                        "RV64E",
+                        "RV64I"
+                    ]
+                },
+                "extensions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "endianness": {
+                    "type": "string",
+                    "enum": [
+                        "little",
+                        "big"
+                    ]
+                },
+                "addressables": {
+                    "patternProperties": {
+                        "^[a-zA-Z_]\\w$": {
+                            "anyOf": [
+                                {
+                                    "$ref": "addressable.schema.json"
+                                },
+                                {
+                                    "$ref": "instance.schema.json"
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "required": [
+                "instruction_set",
+                "extensions",
+                "endianness"
+            ]
+        },
+        "word_size": {
+            "type": "integer",
+            "multipleOf": 8
+        },
+        "max_transfer_size": {
+            "type": "integer",
+            "multipleOf": 8
+        },
+        "thread_count": {
+            "type": "integer"
+        },
+        "description": {
+            "$ref": "description.schema.json"
+        },
+        "declarations": {
+            "type": "object",
+            "patternProperties": {
+                "^[a-zA-Z_]\\w*$": {
+                    "$ref": "declaration.schema.json"
+                }
+            }
+        },
+        "memory_map": {
+            "type": "object",
+            "patternProperties": {
+                "^[a-zA-Z_]\\w$": {
+                    "anyOf": [
+                        {
+                            "$ref": "addressable.schema.json"
+                        },
+                        {
+                            "$ref": "instance.schema.json"
+                        }
+                    ]
+                }
+            }
+        },
+        "peripherals": {
+            "type": "object",
+            "patternProperties": {
+                "^[a-zA-Z_]\\w$": {
+                    "anyOf": [
+                        {
+                            "$ref": "peripheral.schema.json"
+                        },
+                        {
+                            "$ref": "instance.schema.json"
+                        }
+                    ]
+                }
+            }
+        },
+        "overlappings": {
+            "$ref": "overlapping.schema.json"
+        },
+        "reset_types": {
+            "type": "object",
+            "patternProperties": {
+                "^[a-zA-Z_]\\w$": {
+                    "$ref": "reset_type.schema.json"
+                }
+            }
+        },
+        "parameters": {
+            "type": "object",
+            "patternProperties": {
+                "^[a-zA-Z_]\\w$": {
+                    "$ref": "parameter.schema.json"
+                }
+            }
+        },
+        "vendor": {
+            "$ref": "vendor.schema.json"
+        },
+        "license": {
+            "type": "string"
+        },
+        "mappings": {
+            "type": "object",
+            "properties": {
+                "reset_values": {
+                    "patternProperties": {
+                        "^[a-zA-Z_]\\w$": {
+                            "type": "object",
+                            "patternProperties": {
+                                "^[a-zA-Z_]\\w$": {
+                                    "$ref": "reset_value.schema.json"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "required": [
+        "architecture",
+        "word_size",
+        "memory_map",
+        "peripherals",
+        "parameters"
+    ]
+}

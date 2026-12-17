@@ -12,6 +12,11 @@ use super::indexing::Indexing;
 use crate::evaluator::Expression;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct InstanceThreadGroup {
+    pub thread_count: Option<i64>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct InstancePeripheral {
     pub base: Option<Expression>,
     pub indexing: Option<Indexing>,
@@ -33,6 +38,7 @@ pub struct InstanceField {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Instance {
     pub instance_of: Identifier,
+    pub thread_group: Option<InstanceThreadGroup>,
     pub peripheral: Option<InstancePeripheral>,
     pub addressable: Option<InstanceAddressable>,
     pub register: Option<InstanceRegister>,

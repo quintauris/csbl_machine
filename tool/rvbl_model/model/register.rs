@@ -15,14 +15,13 @@ use super::declaration::Declaration;
 use super::description::{Described, Description};
 use super::field::Field;
 use super::indexing::Indexing;
-use super::machine::Machine;
 use super::overlappings::Overlappings;
 use super::peripheral::Peripheral;
 use super::referenceable::Referenceable;
 use super::{Identifier, Override, Resolve};
 use crate::{
     evaluator::parse_expression_option,
-    model::{VisitCursor, instance::InstanceField},
+    model::{VisitCursor, instance::InstanceField, thread_group::ThreadGroup},
 };
 use crate::{loader, loader::Result};
 
@@ -115,6 +114,7 @@ impl Override for Register {
         offset: &Option<String>,
         indexing: &Option<Indexing>,
         _: &Option<i64>,
+        _: &Option<i64>,
     ) {
         if let Some(o) = offset {
             self.offset = Some(o.clone());
@@ -139,14 +139,14 @@ impl Register {
         &self,
         addressable: &Addressable,
         peripheral: &Peripheral,
-        machine: &Machine,
+        thread_group: &ThreadGroup,
     ) -> Result<i64> {
         Ok(self.width.unwrap_or(
             addressable
                 .default
                 .register
                 .width
-                .unwrap_or(peripheral.register_size.unwrap_or(machine.word_size)),
+                .unwrap_or(peripheral.register_size.unwrap_or(thread_group.word_size)),
         ) as i64)
     }
 

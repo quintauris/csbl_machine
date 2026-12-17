@@ -20,6 +20,9 @@
                 }
             }
         },
+        "thread_group": {
+            "$ref": "thread_group.schema.json"
+        },
         "peripheral": {
             "$ref": "peripheral.schema.json"
         },

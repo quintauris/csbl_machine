@@ -6,22 +6,11 @@
     "title": "Machine",
     "type": "object",
     "properties": {
-        "name": {
-            "$ref": "identifier.schema.json"
-        },
         "meta_model_version": {
             "type": "string"
         },
         "description": {
             "$ref": "description.schema.json"
-        },
-        "word_size": {
-            "type": "integer",
-            "multipleOf": 8
-        },
-        "max_transfer_size": {
-            "type": "integer",
-            "multipleOf": 8
         },
         "declarations": {
             "type": "object",
@@ -31,28 +20,13 @@
                 }
             }
         },
-        "memory_map": {
+        "thread_groups": {
             "type": "object",
             "patternProperties": {
                 "^[a-zA-Z_]\\w$": {
                     "anyOf": [
                         {
-                            "$ref": "addressable.schema.json"
-                        },
-                        {
-                            "$ref": "instance.schema.json"
-                        }
-                    ]
-                }
-            }
-        },
-        "peripherals": {
-            "type": "object",
-            "patternProperties": {
-                "^[a-zA-Z_]\\w$": {
-                    "anyOf": [
-                        {
-                            "$ref": "peripheral.schema.json"
+                            "$ref": "machine.schema.json"
                         },
                         {
                             "$ref": "instance.schema.json"
@@ -62,62 +36,17 @@
             }
         },
         "overlappings": {
-            "type": "object",
-            "properties": {
-                "memory_map": {
-                    "$ref": "overlapping.schema.json"
-                },
-                "peripherals": {
-                    "$ref": "overlapping.schema.json"
-                }
-            }
-        },
-        "reset_types": {
-            "type": "object",
-            "patternProperties": {
-                "^[a-zA-Z_]\\w$": {
-                    "$ref": "reset_type.schema.json"
-                }
-            }
-        },
-        "parameters": {
-            "type": "object",
-            "patternProperties": {
-                "^[a-zA-Z_]\\w$": {
-                    "$ref": "parameter.schema.json"
-                }
-            }
+            "$ref": "overlapping.schema.json"
         },
         "vendor": {
             "$ref": "vendor.schema.json"
         },
         "license": {
             "type": "string"
-        },
-        "mappings": {
-            "type": "object",
-            "properties": {
-                "reset_values": {
-                    "patternProperties": {
-                        "^[a-zA-Z_]\\w$": {
-                            "type": "object",
-                            "patternProperties": {
-                                "^[a-zA-Z_]\\w$": {
-                                    "$ref": "reset_value.schema.json"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         }
     },
     "required": [
-        "name",
         "meta_model_version",
-        "word_size",
-        "memory_map",
-        "peripherals",
-        "parameters"
+        "thread_groups"
     ]
 }

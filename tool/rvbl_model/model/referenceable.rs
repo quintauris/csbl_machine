@@ -56,6 +56,11 @@ impl<T: Clone + DeserializeOwned + Resolve + Override + Any> Referenceable<T> {
                         &parameters,
                         dependencies,
                     )
+                } else if let Some(definition) = &declaration.thread_group {
+                    let any: &dyn Any = definition;
+                    any.downcast_ref::<T>()
+                        .map(|q| q.clone())
+                        .ok_or(error_unreachable)
                 } else if let Some(definition) = &declaration.peripheral {
                     let any: &dyn Any = definition;
                     any.downcast_ref::<T>()
@@ -105,20 +110,24 @@ impl<T: Clone + DeserializeOwned + Resolve + Override + Any> Referenceable<T> {
                 dependencies,
             ) {
                 Ok(mut t) => {
+                    if let Some(g) = &reference.thread_group {
+                        t.override_attributes(&None, &None, &None, &None, &g.thread_count);
+                    }
+
                     if let Some(p) = &reference.peripheral {
-                        t.override_attributes(&p.base, &None, &p.indexing, &None);
+                        t.override_attributes(&p.base, &None, &p.indexing, &None, &None);
                     }
 
                     if let Some(a) = &reference.addressable {
-                        t.override_attributes(&None, &a.offset, &a.indexing, &None);
+                        t.override_attributes(&None, &a.offset, &a.indexing, &None, &None);
                     }
 
                     if let Some(r) = &reference.register {
-                        t.override_attributes(&None, &r.offset, &r.indexing, &None);
+                        t.override_attributes(&None, &r.offset, &r.indexing, &None, &None);
                     }
 
                     if let Some(f) = &reference.field {
-                        t.override_attributes(&None, &None, &None, &f.position);
+                        t.override_attributes(&None, &None, &None, &f.position, &None);
                     }
 
                     *self = Referenceable::<T>::Inplace(t);
