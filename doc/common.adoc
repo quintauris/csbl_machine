@@ -10,5 +10,5 @@
 :docinfodir: ../../doc
 :docinfo: shared
 :nofooter:
-:project: RISC-V Base Layer
+:project: Common Software Base Layer
 include::../../doc/common.adoc[]

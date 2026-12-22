@@ -171,6 +171,8 @@ Machine is the root meta-class, defining one or more <<_thread_group>>s.
 |Reference to license applicable to the entity and its descendants (custom url or https://spdx.org/licenses/[SPDX identifier])
 |===
 
+=== Constraints
+
 ctr_mach_001:: <<_declaration>> keys shall conform to <<_identifier>>
 ctr_mach_002:: <<_thread_group>> keys shall conform to <<_identifier>>
 ctr_mach_003:: All <<_selector>>s under `overlappings` shall reference valid <<_addressable>> or <<_peripheral>> model elements

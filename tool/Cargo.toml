@@ -1,3 +1,3 @@
 [workspace]
 resolver = "3"
-members = ["rvbl_model"]
+members = ["csbl_model"]
